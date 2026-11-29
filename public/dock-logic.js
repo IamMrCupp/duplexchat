@@ -87,13 +87,19 @@
   }
 
   // Clearing wipes both chats from every overlay, so it takes two presses: the
-  // first arms it, a second within CLEAR_WINDOW ms does it. armedAt is when it
-  // was armed, or null.
+  // first arms it, a second between CLEAR_GAP and CLEAR_WINDOW ms later does
+  // it. A press sooner than CLEAR_GAP is the rest of a double-click, not a
+  // decision: it's ignored and leaves the button armed. armedAt is when it was
+  // armed, or null.
+  const CLEAR_GAP = 500;
   const CLEAR_WINDOW = 4000;
   function clearPress(armedAt, now) {
-    if (armedAt != null && now >= armedAt && now - armedAt < CLEAR_WINDOW) return { fire: true, armedAt: null };
+    if (armedAt != null && now >= armedAt && now - armedAt < CLEAR_WINDOW) {
+      if (now - armedAt < CLEAR_GAP) return { fire: false, armedAt };
+      return { fire: true, armedAt: null };
+    }
     return { fire: false, armedAt: now };
   }
 
-  return { NAMES, LABEL, usable, usableOne, wanted, limitFor, count, targetLine, expectFor, targetChanges, afterSend, CLEAR_WINDOW, clearPress };
+  return { NAMES, LABEL, usable, usableOne, wanted, limitFor, count, targetLine, expectFor, targetChanges, afterSend, CLEAR_GAP, CLEAR_WINDOW, clearPress };
 });
