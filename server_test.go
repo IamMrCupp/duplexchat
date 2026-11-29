@@ -207,7 +207,7 @@ func TestViewersAndOverlayFiles(t *testing.T) {
 		"/viewer-bar.js":      {"ViewerBar"},
 		"/overlay?viewers=1":  {`id="viewers"`, "/viewer-bar.js", "/overlay-options.js"},
 		"/overlay-options.js": {"OverlayOptions"},
-		"/overlay.css":        {"--bg: rgba(10, 10, 14, var(--bg-opacity))", "--viewers-", ".vchip.inside"},
+		"/overlay.css":        {"--bg: rgba(10, 10, 14, var(--bg-opacity))", "--viewers-bg", "--viewers-twitch", "--viewers-youtube", "--viewers-align", ".vchip.inside"},
 		"/dock-logic.js":      {"DockLogic"},
 		"/info":               {`id="form"`, "/info-logic.js"},
 		"/info-logic.js":      {"InfoLogic"},
@@ -538,6 +538,10 @@ func TestSecondCopyDoesNotSend(t *testing.T) {
 		t.Skip("needs SIGINT")
 	}
 	dir := t.TempDir()
+	b, _ := json.Marshal(map[string]any{"port": freePort(t), "sources": []any{}})
+	if err := os.WriteFile(filepath.Join(dir, "config.json"), b, 0o644); err != nil {
+		t.Fatal(err)
+	}
 	first := startIn(t, dir, "DUPLEXCHAT_DIR="+dir)
 	if strings.Contains(first.out.String(), "Sending is off") {
 		t.Fatalf("first copy can't send:\n%s", first.out.String())
@@ -546,6 +550,40 @@ func TestSecondCopyDoesNotSend(t *testing.T) {
 	want := fmt.Sprintf("  Sending is off in this copy: another copy of the server (process %d) is already running from this folder and owns sending. Use that one's dock, or stop it.\n", first.cmd.Process.Pid)
 	if !strings.Contains(second.out.String(), want) {
 		t.Fatalf("second banner:\n%s", second.out.String())
+	}
+	// server.test.js case 8: the second copy took the next port, and the
+	// fallback announces itself once, with the port it really got
+	if second.port == first.port {
+		t.Fatalf("both copies on port %d", first.port)
+	}
+	if n := strings.Count(second.out.String(), "Reply dock:"); n != 1 {
+		t.Errorf("Reply dock: printed %d times:\n%s", n, second.out.String())
+	}
+	if p := second.state(t)["port"]; p != float64(second.port) {
+		t.Errorf("/api/state port %v, want %d", p, second.port)
+	}
+	session := func(a *instance) (string, map[string]any) {
+		_, _, body := a.get(t, "/api/dock/session", "")
+		var s struct {
+			Token     string
+			Platforms map[string]map[string]any
+		}
+		json.Unmarshal([]byte(body), &s)
+		return s.Token, s.Platforms["twitch"]
+	}
+	tok2, tw := session(second)
+	if tw["available"] != false || !strings.Contains(fmt.Sprint(tw["detail"]), "another copy of the server") {
+		t.Errorf("second copy's twitch: %v", tw)
+	}
+	headers := map[string]string{"origin": fmt.Sprintf("http://127.0.0.1:%d", second.port), "x-dock-token": tok2, "content-type": "application/json"}
+	if _, body := second.do(t, "POST", "/api/send", headers, `{"target":"twitch","text":"x","expect":{}}`); !strings.Contains(body, `"code":"sending_disabled"`) {
+		t.Errorf("send from the second copy: %s", body)
+	}
+	if code, _, _ := second.get(t, "/overlay", ""); code != 200 { // reading is unaffected
+		t.Errorf("second copy's overlay: %d", code)
+	}
+	if _, tw := session(first); tw["available"] != true { // the first still owns sending
+		t.Errorf("first copy's twitch: %v", tw)
 	}
 	second.cmd.Process.Signal(os.Interrupt)
 	second.cmd.Wait()

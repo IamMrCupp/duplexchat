@@ -1,8 +1,8 @@
 package youtubesend
 
 // test/youtube-send.test.js at 29a9d2c, the sending cases (1–19, 23, 34
-// and 35), 1:1 against the fake Google. The viewer (20–22) and stream info
-// (24–33) cases come with Phase 3.
+// and 35), 1:1 against the fake Google. The viewer cases (20–22) are in
+// viewers_test.go, stream info (24–33) in info_test.go.
 
 import (
 	"context"

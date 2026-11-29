@@ -2,7 +2,7 @@ package server
 
 // multichat test/sendapi.test.js at 29a9d2c: the cases about the session's
 // platform state and choosing a reply target. The send and setup halves of
-// those cases arrive with their routes (#10, #13).
+// those cases are in send_test.go and setup_test.go.
 
 import (
 	"context"
@@ -207,6 +207,11 @@ func TestWrongChannelIsSaidNotRefused(t *testing.T) {
 	}
 	if a.platform("twitch")["warning"] != "" {
 		t.Fatal("twitch warned")
+	}
+	// the setup page says the same
+	_, st := a.do(http.MethodGet, "/api/setup/state", withToken, "")
+	if sw := st["platforms"].(map[string]any)["youtube"].(map[string]any)["warning"]; sw != w {
+		t.Errorf("setup state warning %q, want the dock's", sw)
 	}
 	for name, c := range map[string]map[string]targets.Target{
 		"the right channel": target(str(mine)),
