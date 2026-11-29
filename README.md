@@ -78,6 +78,8 @@ The files it writes live beside the executable. To keep them somewhere else, set
   are then printed to the console and shown in the panel, and Windows asks for
   firewall permission on first launch. Only the overlay and the feed open up —
   the panel's controls and the reply dock keep working from this machine alone.
+  A second OBS machine — overlay only, or a copy of its own — is walked through
+  in [docs/OBS-SETUP.md](docs/OBS-SETUP.md).
 - If the port is taken, the server picks the next free one and prints the actual
   address.
 
@@ -112,6 +114,8 @@ the files that multichat doesn't understand.
      **before the stream starts**: the tool checks the channel once a minute and
      hooks in automatically when the stream goes live.
 2. In OBS, add a "Browser" source with the overlay address (size ~450×700).
+   The dock and the info panel go in as custom browser docks — all three in
+   [docs/OBS-SETUP.md](docs/OBS-SETUP.md).
 3. Use the **Test messages** button in the panel to tune the look without being
    live.
 
