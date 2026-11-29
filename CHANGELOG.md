@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.0](https://github.com/IamMrCupp/duplexchat/compare/v0.22.0...v0.23.0) (2026-11-29)
+
+
+### Features
+
+* **dock:** clear both chats from the dock, two presses to fire (closes [#92](https://github.com/IamMrCupp/duplexchat/issues/92)) ([9c1981d](https://github.com/IamMrCupp/duplexchat/commit/9c1981df7598bd04a857aa9678993c66dc4dd014))
+
 ## [0.22.0](https://github.com/IamMrCupp/duplexchat/compare/v0.21.0...v0.22.0) (2026-11-29)
 
 
