@@ -22,6 +22,15 @@ jobs:
           if [ -n "$unformatted" ]; then
             echo "Not gofmt'd:"; echo "$unformatted"; exit 1
           fi
+      # The Windows icon's .syso files are generated (icon.go) and committed;
+      # a stale one fails here instead of shipping.
+      - name: Generated files are current
+        run: |
+          go generate ./...
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --porcelain
+            echo "Run go generate and commit the result."; exit 1
+          fi
       - run: go vet ./...
       - run: go test -race ./...
 
