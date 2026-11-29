@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.1](https://github.com/IamMrCupp/duplexchat/compare/v0.23.0...v0.23.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* **pages:** the dock and stream info titles say duplexchat ([41e0461](https://github.com/IamMrCupp/duplexchat/commit/41e046160c1c3b298640612f375f08161f86f034))
+
 ## [0.23.0](https://github.com/IamMrCupp/duplexchat/compare/v0.22.0...v0.23.0) (2026-11-29)
 
 
