@@ -1,8 +1,8 @@
 package twitchsend
 
 // test/twitch-send.test.js at 29a9d2c, the sending cases (1–19 and 22),
-// 1:1 against the fake Twitch. The viewer (20–21) and stream info (23–29)
-// cases come with Phase 3.
+// 1:1 against the fake Twitch. The viewer cases (20–21) are in
+// viewers_test.go, stream info (23–29) in info_test.go and http_test.go.
 
 import (
 	"context"
