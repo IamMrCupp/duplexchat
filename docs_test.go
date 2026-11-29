@@ -71,3 +71,53 @@ func TestSetupPageLinksToThisRepositorysGuide(t *testing.T) {
 		t.Errorf("setup.html doesn't link to %s", want)
 	}
 }
+
+var (
+	readmeParam = regexp.MustCompile("(?m)^\\| `([a-z]+)=")
+	pageParam   = regexp.MustCompile(`q\.get\('([a-z]+)'\)`)
+)
+
+// The README's overlay parameter table lists exactly the parameters the
+// overlay reads: none missing, none made up.
+func TestReadmeOverlayParametersMatchTheOverlay(t *testing.T) {
+	readme, err := os.ReadFile("README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(readme)
+	start := strings.Index(s, "## Overlay parameters")
+	if start < 0 {
+		t.Fatal(`README has no "## Overlay parameters" section`)
+	}
+	section := s[start+1:]
+	if end := strings.Index(section, "\n## "); end >= 0 {
+		section = section[:end]
+	}
+	documented := map[string]bool{}
+	for _, m := range readmeParam.FindAllStringSubmatch(section, -1) {
+		documented[m[1]] = true
+	}
+	read := map[string]bool{}
+	for _, f := range []string{"overlay.html", "overlay-options.js", "viewer-bar.js"} {
+		b, err := os.ReadFile(filepath.Join("public", f))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range pageParam.FindAllStringSubmatch(string(b), -1) {
+			read[m[1]] = true
+		}
+	}
+	if len(read) < 10 {
+		t.Fatalf("found only %d parameters in the overlay — is the pattern still right?", len(read))
+	}
+	for p := range read {
+		if !documented[p] {
+			t.Errorf("the overlay reads ?%s=, but the README's table doesn't list it", p)
+		}
+	}
+	for p := range documented {
+		if !read[p] {
+			t.Errorf("the README lists ?%s=, but the overlay doesn't read it", p)
+		}
+	}
+}
