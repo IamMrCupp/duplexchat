@@ -86,5 +86,14 @@
     return { target: state.target, returnTo: state.returnTo, clear: false, note: '' };
   }
 
-  return { NAMES, LABEL, usable, usableOne, wanted, limitFor, count, targetLine, expectFor, targetChanges, afterSend };
+  // Clearing wipes both chats from every overlay, so it takes two presses: the
+  // first arms it, a second within CLEAR_WINDOW ms does it. armedAt is when it
+  // was armed, or null.
+  const CLEAR_WINDOW = 4000;
+  function clearPress(armedAt, now) {
+    if (armedAt != null && now >= armedAt && now - armedAt < CLEAR_WINDOW) return { fire: true, armedAt: null };
+    return { fire: false, armedAt: now };
+  }
+
+  return { NAMES, LABEL, usable, usableOne, wanted, limitFor, count, targetLine, expectFor, targetChanges, afterSend, CLEAR_WINDOW, clearPress };
 });

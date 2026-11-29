@@ -137,6 +137,9 @@ chats and answer from the same box.
 - A character counter follows the tightest limit of the chats you're aiming at.
   A message too long for one of them is refused before anything is sent to
   either.
+- **Clear chat**, top right, wipes both chats from the overlay and the dock —
+  the panel's button, without leaving OBS. It takes two presses: the first
+  turns it into *Clear both chats?*, a second within four seconds clears.
 - Your own messages show up when the platform sends them back through the feed —
   there's no local echo, so the dock never shows something your viewers didn't
   get.
@@ -295,6 +298,7 @@ Behaviour is meant to be identical — that's the point of the port. What isn't:
 - **Emote name collisions** between BTTV, FFZ and 7TV resolve in a fixed order —
   BTTV, then FFZ, then 7TV, so 7TV wins. In multichat whichever service answered
   last won, which could change between restarts.
+- **Clear chat on the dock.** multichat only had it on the panel.
 - **English throughout**, including the comments in the page sources.
 - **No Node.** One executable per platform, nothing to install, no runtime
   folder, no start scripts — `--window` replaces `start-window.*`.
