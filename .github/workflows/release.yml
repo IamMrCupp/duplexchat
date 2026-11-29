@@ -8,9 +8,15 @@ name: release
 # change to this file is tried before it merges.
 #
 # macOS builds are signed with a Developer ID and notarized when the Apple
-# secrets are set (MACOS_CERT_P12, MACOS_CERT_PASSWORD, APPLE_API_KEY,
-# APPLE_API_KEY_ID, APPLE_API_ISSUER). Without them a 0.x tag ships unsigned
-# and says so; v1.0.0 and later refuse to ship unsigned.
+# secrets are set:
+#   MACOS_CERT_P12       the Developer ID Application .p12, base64-encoded
+#   MACOS_CERT_PASSWORD  its export password
+#   APPLE_API_KEY        the App Store Connect .p8, base64-encoded
+#   APPLE_API_KEY_ID     that key's ID
+#   APPLE_API_ISSUER     its issuer ID
+# (`base64 -i file | gh secret set NAME` sets the encoded ones.) With none of
+# them a 0.x tag ships unsigned and says so, and v1.0.0 and later refuse to.
+# Some but not all of them is a mistake, and fails either way.
 on:
   release:
     types: [published]
@@ -80,12 +86,18 @@ jobs:
   # notarytool.
   build-macos:
     runs-on: macos-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         goarch: [amd64, arm64]
     env:
-      HAVE_SIGNING: ${{ secrets.MACOS_CERT_P12 != '' && secrets.MACOS_CERT_PASSWORD != '' && secrets.APPLE_API_KEY != '' && secrets.APPLE_API_KEY_ID != '' && secrets.APPLE_API_ISSUER != '' }}
+      # whether each secret is set, never its value
+      SET_CERT_P12: ${{ secrets.MACOS_CERT_P12 != '' }}
+      SET_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD != '' }}
+      SET_API_KEY: ${{ secrets.APPLE_API_KEY != '' }}
+      SET_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID != '' }}
+      SET_API_ISSUER: ${{ secrets.APPLE_API_ISSUER != '' }}
     steps:
       - name: Check tag
         run: |
@@ -95,15 +107,22 @@ jobs:
       - name: Signed or not
         run: |
           major="${TAG#v}"; major="${major%%.*}"
-          if [ "$HAVE_SIGNING" = true ]; then
+          missing=""
+          for v in SET_CERT_P12 SET_CERT_PASSWORD SET_API_KEY SET_API_KEY_ID SET_API_ISSUER; do
+            [ "${!v}" = true ] || missing="$missing ${v#SET_}"
+          done
+          if [ -z "$missing" ]; then
             echo "SIGN=true" >> "$GITHUB_ENV"
+          elif [ "$missing" != " CERT_P12 CERT_PASSWORD API_KEY API_KEY_ID API_ISSUER" ]; then
+            echo "::error::Some of the Apple signing secrets are set but not all. Missing:$missing"
+            exit 1
           elif [ "$major" -ge 1 ]; then
-            echo "::error::$TAG is 1.0 or later and the Apple signing secrets aren't all set. Not shipping macOS unsigned."
+            echo "::error::$TAG is 1.0 or later and the Apple signing secrets aren't set. Not shipping macOS unsigned."
             exit 1
           else
             echo "SIGN=false" >> "$GITHUB_ENV"
-            echo "::warning::The Apple signing secrets aren't all set: the macOS $GOARCH build of $TAG is unsigned."
-            echo "macOS $GOARCH: **unsigned** — the Apple signing secrets aren't all set." >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::The Apple signing secrets aren't set: the macOS $GOARCH build of $TAG is unsigned."
+            echo "macOS $GOARCH: **unsigned** — the Apple signing secrets aren't set." >> "$GITHUB_STEP_SUMMARY"
           fi
         env:
           GOARCH: ${{ matrix.goarch }}
@@ -164,14 +183,18 @@ jobs:
           # a bare binary can't be stapled; Gatekeeper looks the ticket up
           # online the first time it runs
           ditto -c -k --keepParent "dist/$NAME/duplexchat" "$RUNNER_TEMP/notarize.zip"
+          # notarytool exits non-zero on a rejected submission; carry on so
+          # the reason gets printed, and let the status decide
           out="$(xcrun notarytool submit "$RUNNER_TEMP/notarize.zip" --key "$key" --key-id "$APPLE_API_KEY_ID" \
-                   --issuer "$APPLE_API_ISSUER" --wait --output-format json)"
+                   --issuer "$APPLE_API_ISSUER" --wait --timeout 30m --output-format json)" || true
           echo "$out"
-          id="$(printf '%s' "$out" | plutil -extract id raw -)"
-          status="$(printf '%s' "$out" | plutil -extract status raw -)"
-          xcrun notarytool log "$id" --key "$key" --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER" || true
+          id="$(printf '%s' "$out" | plutil -extract id raw - 2>/dev/null)" || id=""
+          status="$(printf '%s' "$out" | plutil -extract status raw - 2>/dev/null)" || status=""
+          if [ -n "$id" ]; then
+            xcrun notarytool log "$id" --key "$key" --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER" || true
+          fi
           if [ "$status" != Accepted ]; then
-            echo "::error::Notarization: $status"; exit 1
+            echo "::error::Notarization: ${status:-no answer from notarytool}"; exit 1
           fi
           echo "macOS $GOARCH: signed and notarized (submission $id)." >> "$GITHUB_STEP_SUMMARY"
       - name: Clean up signing
