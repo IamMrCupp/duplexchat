@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.0](https://github.com/IamMrCupp/duplexchat/compare/v0.21.0...v0.22.0) (2026-11-29)
+
+
+### Features
+
+* **build:** the Windows executable carries multichat's icon (refs [#19](https://github.com/IamMrCupp/duplexchat/issues/19)) ([d120ff1](https://github.com/IamMrCupp/duplexchat/commit/d120ff108ad73d3b15b5990d1f9fd071c6370998))
+
 ## [0.21.0](https://github.com/IamMrCupp/duplexchat/compare/v0.20.0...v0.21.0) (2026-11-28)
 
 
