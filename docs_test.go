@@ -6,17 +6,41 @@ package main
 // absolute or relative, names a file that exists.
 
 import (
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
+	"unicode"
+
+	"github.com/IamMrCupp/duplexchat/internal/server"
 )
 
 var (
 	repoBlob = regexp.MustCompile(`https://github\.com/IamMrCupp/duplexchat/blob/main/([^"'\s)#?]+)`)
 	mdLink   = regexp.MustCompile(`\]\(([^)\s]+)\)`)
+	heading  = regexp.MustCompile(`(?m)^#{1,6} (.+)$`)
 )
+
+// anchors are the #fragments GitHub gives a Markdown file's headings:
+// lowercased, punctuation dropped, spaces to hyphens.
+func anchors(md string) map[string]bool {
+	out := map[string]bool{}
+	for _, m := range heading.FindAllStringSubmatch(md, -1) {
+		var b strings.Builder
+		for _, r := range strings.ToLower(m[1]) {
+			switch {
+			case r == ' ':
+				b.WriteRune('-')
+			case r == '-' || r == '_' || unicode.IsLetter(r) || unicode.IsNumber(r):
+				b.WriteRune(r)
+			}
+		}
+		out[b.String()] = true
+	}
+	return out
+}
 
 func TestLinksToRepoFilesExist(t *testing.T) {
 	var files []string
@@ -47,16 +71,59 @@ func TestLinksToRepoFilesExist(t *testing.T) {
 			continue
 		}
 		for _, m := range mdLink.FindAllStringSubmatch(string(b), -1) {
-			target, _, _ := strings.Cut(m[1], "#")
-			if target == "" || strings.Contains(target, "://") || strings.HasPrefix(target, "mailto:") {
+			target, frag, _ := strings.Cut(m[1], "#")
+			if strings.Contains(target, "://") || strings.HasPrefix(target, "mailto:") {
 				continue
 			}
-			exists(f, filepath.Join(filepath.Dir(f), filepath.FromSlash(target)))
+			path := f
+			if target != "" {
+				path = filepath.Join(filepath.Dir(f), filepath.FromSlash(target))
+				exists(f, path)
+			}
 			checked++
+			if frag == "" || !strings.HasSuffix(path, ".md") {
+				continue
+			}
+			if md, err := os.ReadFile(path); err == nil && !anchors(string(md))[frag] {
+				t.Errorf("%s links to %s#%s, which has no such heading", f, filepath.ToSlash(path), frag)
+			}
 		}
 	}
 	if checked == 0 {
 		t.Fatal("found no links to check; the patterns are wrong")
+	}
+}
+
+// Every address the docs tell you to open — on this machine or from another
+// one — is a page the server really serves.
+var docURL = regexp.MustCompile("http://(?:127\\.0\\.0\\.1|192\\.168\\.[0-9x.]+):3131(/[^\\s)*`\"\u2026]*)?")
+
+func TestDocsAddressesAreServed(t *testing.T) {
+	srv := server.New(server.Options{Pages: pages(), Port: 3131})
+	files, _ := filepath.Glob("docs/*.md")
+	checked := 0
+	for _, f := range append(files, "README.md") {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range docURL.FindAllStringSubmatch(string(b), -1) {
+			path := m[1]
+			if path == "" {
+				path = "/"
+			}
+			r := httptest.NewRequest("GET", path, nil)
+			r.RemoteAddr, r.Host = "127.0.0.1:50000", "127.0.0.1:3131"
+			rec := httptest.NewRecorder()
+			srv.ServeHTTP(rec, r)
+			if rec.Code != 200 {
+				t.Errorf("%s: %s answers %d", f, m[0], rec.Code)
+			}
+			checked++
+		}
+	}
+	if checked == 0 {
+		t.Fatal("found no addresses to check; the pattern is wrong")
 	}
 }
 
