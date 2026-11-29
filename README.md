@@ -143,7 +143,8 @@ chats and answer from the same box.
   either.
 - **Clear chat**, top right, wipes both chats from the overlay and the dock —
   the panel's button, without leaving OBS. It takes two presses: the first
-  turns it into *Clear both chats?*, a second within four seconds clears.
+  turns it into *Clear both chats?*, a second within four seconds clears. A
+  double-click counts as one press.
 - Your own messages show up when the platform sends them back through the feed —
   there's no local echo, so the dock never shows something your viewers didn't
   get.

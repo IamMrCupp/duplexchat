@@ -433,6 +433,8 @@ function renderClear(armed) {
 function clearAll() {
   return fetch('/api/clear', { method: 'POST', headers: { 'x-dock-token': token || '' } });
 }
+// Holding Enter on the button repeats the click; only the first press counts.
+clearBtn.addEventListener('keydown', e => { if (e.repeat) e.preventDefault(); });
 clearBtn.onclick = async () => {
   const press = L.clearPress(clearArmed, Date.now());
   clearArmed = press.armedAt;
@@ -447,7 +449,8 @@ clearBtn.onclick = async () => {
     let r = await clearAll();
     if (r.status === 403) {            // server restarted: new token, one more go
       await refreshSession();
-      if (token) r = await clearAll();
+      if (!token) return;              // refreshSession has said why
+      r = await clearAll();
     }
     say([r.ok ? { cls: 'ok', text: 'Chat cleared.' } : { cls: 'bad', text: 'Not cleared — HTTP ' + r.status }]);
   } catch (e) {
