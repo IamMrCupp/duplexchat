@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.2](https://github.com/IamMrCupp/duplexchat/compare/v0.23.1...v0.23.2) (2026-11-29)
+
+
+### Bug Fixes
+
+* **dock:** a double-click on Clear chat arms it, it doesn't clear (refs [#92](https://github.com/IamMrCupp/duplexchat/issues/92)) ([c43ac0a](https://github.com/IamMrCupp/duplexchat/commit/c43ac0ab9012b0006a711edbe0d280d070f0528a))
+
 ## [0.23.1](https://github.com/IamMrCupp/duplexchat/compare/v0.23.0...v0.23.1) (2026-11-29)
 
 
