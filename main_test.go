@@ -2,6 +2,8 @@ package main
 
 import (
 	"io/fs"
+	"regexp"
+	"strings"
 	"testing"
 )
 
@@ -17,6 +19,27 @@ func TestEmbeddedPages(t *testing.T) {
 	for _, name := range want {
 		if _, err := fs.Stat(p, name); err != nil {
 			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+// The README says the page titles name duplexchat; OBS and the browser show
+// them, so a leftover multichat one is the first thing a user notices.
+func TestPageTitlesSayDuplexchat(t *testing.T) {
+	p := pages()
+	names, err := fs.Glob(p, "*.html")
+	if err != nil || len(names) == 0 {
+		t.Fatalf("no pages: %v", err)
+	}
+	title := regexp.MustCompile(`<title>([^<]*)</title>`)
+	for _, name := range names {
+		b, _ := fs.ReadFile(p, name)
+		got := ""
+		if m := title.FindSubmatch(b); m != nil {
+			got = string(m[1])
+		}
+		if !strings.HasPrefix(got, "duplexchat — ") {
+			t.Errorf("%s: title %q, want duplexchat — …", name, got)
 		}
 	}
 }
