@@ -101,7 +101,7 @@ var docURL = regexp.MustCompile("http://(?:127\\.0\\.0\\.1|192\\.168\\.[0-9x.]+)
 func TestDocsAddressesAreServed(t *testing.T) {
 	srv := server.New(server.Options{Pages: pages(), Port: 3131})
 	files, _ := filepath.Glob("docs/*.md")
-	checked := 0
+	checked, lanChecked := 0, 0
 	for _, f := range append(files, "README.md") {
 		b, err := os.ReadFile(f)
 		if err != nil {
@@ -112,18 +112,43 @@ func TestDocsAddressesAreServed(t *testing.T) {
 			if path == "" {
 				path = "/"
 			}
+			// a network address is one the DJ machine opens, so ask from
+			// another machine the way it would
+			peer, host := "127.0.0.1:50000", "127.0.0.1:3131"
+			lan := strings.HasPrefix(m[0], "http://192.168.")
+			if lan {
+				peer, host = "192.168.1.30:50000", "192.168.1.20:3131"
+			}
 			r := httptest.NewRequest("GET", path, nil)
-			r.RemoteAddr, r.Host = "127.0.0.1:50000", "127.0.0.1:3131"
+			r.RemoteAddr, r.Host = peer, host
 			rec := httptest.NewRecorder()
 			srv.ServeHTTP(rec, r)
 			if rec.Code != 200 {
 				t.Errorf("%s: %s answers %d", f, m[0], rec.Code)
 			}
 			checked++
+			if lan {
+				lanChecked++
+			}
 		}
 	}
-	if checked == 0 {
-		t.Fatal("found no addresses to check; the pattern is wrong")
+	if checked == 0 || lanChecked == 0 {
+		t.Fatalf("checked %d addresses, %d of them network ones; the pattern is wrong", checked, lanChecked)
+	}
+}
+
+// OBS-SETUP.md says a dock added from another machine "can't do anything":
+// the page loads, but the session it needs to send is refused.
+func TestDockFromAnotherMachineCantSend(t *testing.T) {
+	srv := server.New(server.Options{Pages: pages(), Port: 3131, Token: "t"})
+	for path, want := range map[string]int{"/dock": 200, "/api/dock/session": 403, "/api/setup/state": 403} {
+		r := httptest.NewRequest("GET", path, nil)
+		r.RemoteAddr, r.Host = "192.168.1.30:50000", "192.168.1.20:3131"
+		rec := httptest.NewRecorder()
+		srv.ServeHTTP(rec, r)
+		if rec.Code != want {
+			t.Errorf("%s from the network answers %d, want %d", path, rec.Code, want)
+		}
 	}
 }
 
