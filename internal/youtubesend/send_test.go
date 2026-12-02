@@ -13,6 +13,7 @@ import (
 	"os"
 	"reflect"
 	"regexp"
+	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -87,7 +88,8 @@ func TestAuthorizationURLIsTheDocumentedRequestWithPKCE(t *testing.T) {
 	if saved["refreshToken"] != c.g.get(func() string { return c.g.refresh }) || saved["clientSecret"] != clientSecret {
 		t.Fatalf("saved %v", saved)
 	}
-	if fi, _ := os.Stat(c.file); fi.Mode().Perm() != 0o600 {
+	// mode bits don't apply on Windows
+	if fi, _ := os.Stat(c.file); runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600 {
 		t.Fatalf("mode %v", fi.Mode().Perm())
 	}
 }
