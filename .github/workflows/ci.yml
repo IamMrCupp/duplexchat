@@ -34,14 +34,15 @@ jobs:
       - run: go vet ./...
       - run: go test -race ./...
 
-  # The same tests on the other two systems the binary ships for: file
-  # modes, paths, the sending lock and the port fallback differ there.
+  # The same tests on the other systems and CPUs the binary ships for: file
+  # modes, paths, the sending lock and the port fallback differ by system,
+  # and the arm64 runners run the arm64 builds natively.
   go-other-os:
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: [windows-latest, macos-latest, ubuntu-24.04-arm, windows-11-arm]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
