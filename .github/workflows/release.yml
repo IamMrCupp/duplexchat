@@ -149,27 +149,7 @@ jobs:
         env:
           MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
           MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
-        run: |
-          bin="dist/$NAME/duplexchat"
-          kc="$RUNNER_TEMP/signing.keychain-db"
-          kcpass="$(uuidgen)"
-          printf '%s' "$MACOS_CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
-          security create-keychain -p "$kcpass" "$kc"
-          security set-keychain-settings -lut 21600 "$kc"
-          security unlock-keychain -p "$kcpass" "$kc"
-          security import "$RUNNER_TEMP/cert.p12" -P "$MACOS_CERT_PASSWORD" -A -t cert -f pkcs12 -k "$kc"
-          security set-key-partition-list -S apple-tool:,apple: -s -k "$kcpass" "$kc" > /dev/null
-          # shellcheck disable=SC2046
-          security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
-          identity="$(security find-identity -v -p codesigning "$kc" | awk -F'"' '/Developer ID Application/ { print $2; exit }')"
-          if [ -z "$identity" ]; then
-            echo "::error::MACOS_CERT_P12 holds no Developer ID Application identity."; exit 1
-          fi
-          codesign --force --options runtime --timestamp --sign "$identity" "$bin"
-          codesign --verify --strict --verbose=2 "$bin"
-          details="$(codesign -dv --verbose=4 "$bin" 2>&1)"
-          echo "$details" | grep -q 'flags=0x10000(runtime)' || { echo "::error::No hardened runtime"; exit 1; }
-          echo "$details" | grep -q '^Authority=Developer ID Application' || { echo "::error::Not signed with a Developer ID"; exit 1; }
+        run: .github/scripts/macos-sign.sh "dist/$NAME/duplexchat"
       - name: Notarize
         if: env.SIGN == 'true'
         env:
