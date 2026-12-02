@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"reflect"
+	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -72,7 +73,8 @@ func TestDeviceCodeFlow(t *testing.T) {
 	if strings.Join(strings.Fields(string(b)), "") != want {
 		t.Errorf("file:\n got %s\nwant %s", b, want)
 	}
-	if fi, _ := os.Stat(r.file); fi.Mode().Perm() != 0o600 {
+	// mode bits don't apply on Windows
+	if fi, _ := os.Stat(r.file); runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600 {
 		t.Errorf("mode %v", fi.Mode().Perm())
 	}
 

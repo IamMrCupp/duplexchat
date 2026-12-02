@@ -79,10 +79,10 @@ func TestTruthy(t *testing.T) {
 }
 
 func TestAppDir(t *testing.T) {
-	exe := func() (string, error) { return "/opt/duplexchat/duplexchat", nil }
+	exe := func() (string, error) { return filepath.FromSlash("/opt/duplexchat/duplexchat"), nil }
 	env := map[string]string{}
 	getenv := func(k string) string { return env[k] }
-	if d, _ := AppDir(getenv, exe); d != "/opt/duplexchat" {
+	if d, _ := AppDir(getenv, exe); d != filepath.FromSlash("/opt/duplexchat") {
 		t.Errorf("default = %q", d)
 	}
 	env["MULTICHAT_DIR"] = "/old"
