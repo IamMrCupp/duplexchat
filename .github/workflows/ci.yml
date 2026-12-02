@@ -33,6 +33,10 @@ jobs:
           fi
       - run: go vet ./...
       - run: go test -race ./...
+      # Known vulnerabilities in the code duplexchat calls, its own and the Go
+      # standard library's. A new advisory fails here until Go is updated.
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 
   # The same tests on the other two systems the binary ships for: file
   # modes, paths, the sending lock and the port fallback differ there.
