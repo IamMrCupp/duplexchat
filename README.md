@@ -304,6 +304,12 @@ Behaviour is meant to be identical — that's the point of the port. What isn't:
   BTTV, then FFZ, then 7TV, so 7TV wins. In multichat whichever service answered
   last won, which could change between restarts.
 - **Clear chat on the dock.** multichat only had it on the panel.
+- **A channel link follows the channel off a scheduled broadcast.** A
+  scheduled broadcast's chat is open before it starts, so if the channel's
+  `/live` link pointed at one when the reader started, multichat stayed in that
+  empty chat even after the channel went live on another broadcast. duplexchat
+  looks at `/live` again once a minute while the chat it's reading hasn't
+  started, and moves over. A link to one video still means that video.
 - **English throughout**, including the comments in the page sources.
 - **No Node.** One executable per platform, nothing to install, no runtime
   folder, no start scripts — `--window` replaces `start-window.*`.

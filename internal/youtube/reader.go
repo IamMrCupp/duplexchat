@@ -52,6 +52,7 @@ type Reader struct {
 	Client *http.Client
 	Rand   func() float64
 	Sleep  func(ctx context.Context, d time.Duration) bool
+	Now    func() time.Time
 
 	mu             sync.Mutex
 	VideoID        string
@@ -60,10 +61,15 @@ type Reader struct {
 	ClientVersion  string
 	Continuation   string
 	ErrStreak      int
-	seen           map[string]bool
-	seenQ          []string
-	cancel         context.CancelFunc
-	done           chan struct{}
+	// upcoming is set while the chat being read belongs to a broadcast that
+	// hasn't started, found through a channel link; checkAt is when to look
+	// at the channel's /live link again.
+	upcoming bool
+	checkAt  time.Time
+	seen     map[string]bool
+	seenQ    []string
+	cancel   context.CancelFunc
+	done     chan struct{}
 }
 
 // Factory builds YouTube readers for the app. origin "" means YouTube.
@@ -82,6 +88,9 @@ func (r *Reader) defaults() {
 	}
 	if r.Rand == nil {
 		r.Rand = rand.Float64
+	}
+	if r.Now == nil {
+		r.Now = time.Now
 	}
 	if r.Sleep == nil {
 		r.Sleep = func(ctx context.Context, d time.Duration) bool {
@@ -216,32 +225,44 @@ func errMsg(err error) string {
 	return err.Error()
 }
 
+// liveVideo asks the channel's /live link which video it points at: the
+// video's ID ("" when the channel isn't live) and the page.
+func (r *Reader) liveVideo(ctx context.Context) (id, page string, err error) {
+	link := r.URL
+	if !schemeRE.MatchString(link) {
+		link = "https://" + link
+	}
+	u, err := url.Parse(link)
+	if err != nil {
+		return "", "", err
+	}
+	path := tabRE.ReplaceAllString(trailSlash.ReplaceAllString(u.EscapedPath(), ""), "")
+	if !liveRE.MatchString(path) {
+		path += "/live"
+	}
+	resp, err := r.fetch(ctx, http.MethodGet, r.Origin+path, nil, nil)
+	if err != nil {
+		return "", "", err
+	}
+	page = readAll(resp)
+	if m := canonicalRE.FindStringSubmatch(page); m != nil {
+		id = m[1]
+	}
+	return id, page, nil
+}
+
 func (r *Reader) resolve(ctx context.Context) (string, time.Duration) {
 	r.H.Status("connecting", "looking for the stream…")
 	id := directVideoID(r.URL)
 	if id == "" {
-		link := r.URL
-		if !schemeRE.MatchString(link) {
-			link = "https://" + link
-		}
-		u, err := url.Parse(link)
-		if err != nil {
+		var err error
+		if id, _, err = r.liveVideo(ctx); err != nil {
 			return r.resolveFailed(ctx, err)
 		}
-		path := tabRE.ReplaceAllString(trailSlash.ReplaceAllString(u.EscapedPath(), ""), "")
-		if !liveRE.MatchString(path) {
-			path += "/live"
-		}
-		resp, err := r.fetch(ctx, http.MethodGet, r.Origin+path, nil, nil)
-		if err != nil {
-			return r.resolveFailed(ctx, err)
-		}
-		m := canonicalRE.FindStringSubmatch(readAll(resp))
-		if m == nil {
+		if id == "" {
 			r.H.Status("offline", "the channel isn't live — checking once a minute")
 			return "resolve", 60 * time.Second
 		}
-		id = m[1]
 	}
 	r.mu.Lock()
 	r.VideoID = id
@@ -262,6 +283,7 @@ var (
 	cvRE         = regexp.MustCompile(`"INNERTUBE_CONTEXT_CLIENT_VERSION"\s*:\s*"([^"]+)"`)
 	cvFallbackRE = regexp.MustCompile(`"clientVersion"\s*:\s*"([\d.]+)"`)
 	replayRE     = regexp.MustCompile(`"isReplay"\s*:\s*true`)
+	upcomingRE   = regexp.MustCompile(`"isUpcoming"\s*:\s*true`)
 	playRE       = regexp.MustCompile(`"playabilityStatus"\s*:\s*\{\s*"status"\s*:\s*"(\w+)"`)
 	lcrHeadRE    = regexp.MustCompile(`"liveChatRenderer"\s*:\s*\{`)
 	lcrTailRE    = regexp.MustCompile(`"continuations"\s*:\s*\[\s*\{\s*"reloadContinuationData"\s*:\s*\{\s*"continuation"\s*:\s*"([^"]+)"`)
@@ -365,6 +387,8 @@ func (r *Reader) initChat(ctx context.Context) (string, time.Duration) {
 	}
 	r.mu.Lock()
 	r.Continuation, r.ErrStreak = token, 0
+	r.upcoming = directVideoID(r.URL) == "" && notStarted(html)
+	r.checkAt = r.Now().Add(followEvery)
 	r.mu.Unlock()
 	r.H.Status("live", "chat connected")
 	go r.meta(ctx, videoID)
@@ -401,7 +425,59 @@ func encodeURIComponent(s string) string {
 	return e
 }
 
+// followEvery is how often a reader that came through a channel link and
+// found a broadcast that hasn't started looks at /live again. A scheduled
+// broadcast's chat is open before it starts, so without this the reader
+// would sit in it after the channel goes live on another broadcast.
+const followEvery = time.Minute
+
+// notStarted says a watch page is a broadcast that hasn't started.
+func notStarted(html string) bool {
+	if upcomingRE.MatchString(html) {
+		return true
+	}
+	m := playRE.FindStringSubmatch(html)
+	return m != nil && m[1] == "LIVE_STREAM_OFFLINE"
+}
+
+// follow looks at /live again when the chat being read is a broadcast that
+// hasn't started. It says whether /live now points at another video, which
+// the reader then switches to.
+func (r *Reader) follow(ctx context.Context) bool {
+	r.mu.Lock()
+	due := r.upcoming && !r.Now().Before(r.checkAt)
+	current := r.VideoID
+	if due {
+		r.checkAt = r.Now().Add(followEvery)
+	}
+	r.mu.Unlock()
+	if !due {
+		return false
+	}
+	id, page, err := r.liveVideo(ctx)
+	if err != nil || id == "" {
+		return false // keep reading this chat and look again later
+	}
+	if id == current {
+		r.mu.Lock()
+		r.upcoming = notStarted(page)
+		r.mu.Unlock()
+		return false
+	}
+	r.mu.Lock()
+	r.VideoID, r.upcoming = id, false
+	r.mu.Unlock()
+	r.H.Status("connecting", "the channel went live on another broadcast, switching…")
+	return true
+}
+
 func (r *Reader) poll(ctx context.Context) (string, time.Duration) {
+	if r.follow(ctx) {
+		return "initChat", 0
+	}
+	if ctx.Err() != nil {
+		return "", 0
+	}
 	r.mu.Lock()
 	key, cv, cont := r.APIKey, r.ClientVersion, r.Continuation
 	r.mu.Unlock()
