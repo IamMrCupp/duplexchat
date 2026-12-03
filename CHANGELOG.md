@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.3](https://github.com/IamMrCupp/duplexchat/compare/v0.23.2...v0.23.3) (2026-12-03)
+
+
+### Bug Fixes
+
+* **youtube:** follow a channel off a scheduled broadcast to the one that went live ([507ea63](https://github.com/IamMrCupp/duplexchat/commit/507ea63fc2b9a88a59545362a466c60c47887718))
+
 ## [0.23.2](https://github.com/IamMrCupp/duplexchat/compare/v0.23.1...v0.23.2) (2026-11-29)
 
 
