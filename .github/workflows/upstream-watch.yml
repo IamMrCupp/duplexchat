@@ -1,0 +1,58 @@
+name: upstream watch
+
+# Once a week, checks multichat (the fork and megarohas's original) for
+# commits after the last port that touch YouTube's internal API, and keeps
+# one open issue listing them (#105). With nothing new it does nothing.
+on:
+  schedule:
+    - cron: "17 15 * * 1"  # Mondays, 15:17 UTC
+  workflow_dispatch:
+    inputs:
+      since:
+        description: Look after this commit instead of .github/upstream-ported (for trying it out)
+        required: false
+      dry_run:
+        description: Print what it would post, change nothing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Look upstream
+        env:
+          SINCE: ${{ inputs.since }}
+        run: .github/scripts/upstream-watch.sh > "$RUNNER_TEMP/body.md"
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: |
+          body="$RUNNER_TEMP/body.md"
+          if [ ! -s "$body" ]; then
+            echo "Nothing upstream since the last port."; exit 0
+          fi
+          cat "$body"
+          open="$(gh issue list -R "$GITHUB_REPOSITORY" --label upstream --state open --json number -q '.[0].number')"
+          if [ -n "$open" ] && [ "$(gh issue view "$open" -R "$GITHUB_REPOSITORY" --json body -q .body)" = "$(cat "$body")" ]; then
+            echo "#$open already lists these."; exit 0
+          fi
+          if [ "$DRY_RUN" = true ]; then
+            if [ -n "$open" ]; then echo "Dry run: would update #$open."; else echo "Dry run: would open a new issue."; fi
+            exit 0
+          fi
+          if [ -n "$open" ]; then
+            gh issue edit "$open" -R "$GITHUB_REPOSITORY" --body-file "$body"
+            echo "Updated #$open."
+          else
+            gh label create upstream -R "$GITHUB_REPOSITORY" --color C5DEF5 \
+              --description "Upstream multichat changed something duplexchat ports" 2>/dev/null || true
+            gh issue create -R "$GITHUB_REPOSITORY" --label upstream \
+              --title "Upstream YouTube code changed since the last port" --body-file "$body"
+          fi
