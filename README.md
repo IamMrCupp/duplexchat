@@ -51,8 +51,9 @@ the executable. `config.json`, the `fonts` folder and `error.log` appear next to
 
 - Linux / macOS: `./duplexchat`
 - Windows: `duplexchat.exe`
-- macOS builds aren't signed yet, so Gatekeeper stops the first run. Clear the
-  quarantine flag once: `xattr -d com.apple.quarantine duplexchat`.
+- macOS builds after 0.23.3 are signed with a Developer ID and notarized by Apple,
+  so they run without a Gatekeeper prompt. 0.23.3 and older aren't: clear the
+  quarantine flag once with `xattr -d com.apple.quarantine duplexchat`.
 - `SHA256SUMS` on each release lists every archive's checksum:
   `sha256sum -c SHA256SUMS --ignore-missing` (on macOS,
   `shasum -a 256 -c SHA256SUMS --ignore-missing`).
