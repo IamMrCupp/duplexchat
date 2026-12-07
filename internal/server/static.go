@@ -61,6 +61,8 @@ type Options struct {
 	Peer  *string // test seam for the gate: the peer address
 	Panel Panel   // the panel's buttons; nil → their routes 404
 
+	TwitchEvents TwitchEvents // the panel's Twitch events card; nil → 404
+
 	// Sending. With none of it set, every platform reads as not in this build.
 	Disabled  func() string                        // why sending is off in this copy, or ""
 	Targets   func() map[string]targets.Target     // where replies go; nil → nowhere
@@ -111,6 +113,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.info(rw, r) {
+		return
+	}
+	if s.twitchEvents(rw, r) {
 		return
 	}
 	// a sign-in redirect is claimed before the panel gets /

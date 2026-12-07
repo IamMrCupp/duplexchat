@@ -21,6 +21,7 @@ type Config struct {
 	YouTubeViewers any
 	InfoPresets    any
 	ReplyTo        any
+	TwitchEvents   any // duplexchat only: see TwitchEventKinds
 }
 
 // Defaults are multichat's: loopback, port 3131, no sources.
@@ -56,6 +57,7 @@ func Load(path string) Config {
 	c.YouTubeViewers = raw["youtubeViewers"]
 	c.InfoPresets = raw["infoPresets"]
 	c.ReplyTo = raw["replyTo"]
+	c.TwitchEvents = raw["twitchEvents"]
 	return c
 }
 
@@ -130,8 +132,9 @@ type Saved struct {
 	Sources        []SourceRef
 	TwitchClientID any
 	YouTubeViewers any
-	InfoPresets    any    // written when it's a non-empty list
-	ReplyTo        Object // written when non-empty
+	InfoPresets    any      // written when it's a non-empty list
+	ReplyTo        Object   // written when non-empty
+	TwitchEvents   []string // written when non-empty; see TwitchEventKinds
 }
 
 // Object returns the file's contents in multichat's key order, with the
@@ -153,6 +156,9 @@ func (s Saved) Object() Object {
 	}
 	if len(s.ReplyTo) > 0 {
 		o = append(o, Field{"replyTo", s.ReplyTo})
+	}
+	if len(s.TwitchEvents) > 0 {
+		o = append(o, Field{"twitchEvents", s.TwitchEvents})
 	}
 	return o
 }
@@ -184,6 +190,48 @@ func (s Saved) Write(path string) error {
 		return err
 	}
 	return os.Rename(tmp.Name(), path)
+}
+
+// DefaultTwitchEvents are the kinds the panel's switch turns on: follows,
+// channel-point redemptions, hype trains. Kinds added later stay off until
+// asked for, so an existing list isn't widened behind the user's back.
+var DefaultTwitchEvents = []string{"follow", "redemption", "hype_train"}
+
+// TwitchEventKinds reads config.json's twitchEvents (a duplexchat key;
+// multichat doesn't know it): true is the default kinds, a list is the kinds
+// in it, anything else is off (nil). Names are trimmed and lower-cased,
+// blanks and repeats dropped; unknown names are kept, so a newer version's
+// kinds survive a save by an older one.
+func TwitchEventKinds(v any) []string {
+	switch x := v.(type) {
+	case bool:
+		if x {
+			return append([]string(nil), DefaultTwitchEvents...)
+		}
+	case []any:
+		var out []string
+		seen := map[string]bool{}
+		for _, k := range x {
+			s, ok := k.(string)
+			if s = strings.ToLower(strings.TrimSpace(s)); !ok || s == "" || seen[s] {
+				continue
+			}
+			seen[s] = true
+			out = append(out, s)
+		}
+		return out
+	case []string:
+		return TwitchEventKinds(toAnyList(x))
+	}
+	return nil
+}
+
+func toAnyList(l []string) []any {
+	out := make([]any, len(l))
+	for i, s := range l {
+		out[i] = s
+	}
+	return out
 }
 
 // Truthy is JavaScript truthiness for a decoded JSON value.

@@ -2,8 +2,10 @@ package config
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -95,5 +97,50 @@ func TestAppDir(t *testing.T) {
 	}
 	if _, err := AppDir(func(string) string { return "" }, func() (string, error) { return "", errors.New("no") }); err == nil {
 		t.Error("want the executable lookup's error")
+	}
+}
+
+func TestTwitchEventKinds(t *testing.T) {
+	cases := []struct {
+		in   any
+		want string
+	}{
+		{nil, "[]"},
+		{false, "[]"},
+		{"follow", "[]"},
+		{float64(1), "[]"},
+		{map[string]any{"follow": true}, "[]"},
+		{[]any{}, "[]"},
+		{true, "[follow redemption hype_train]"},
+		{[]any{" Follow ", "follow", "", 3, nil, "poll"}, "[follow poll]"},
+		{[]string{"redemption", "REDEMPTION"}, "[redemption]"},
+	}
+	for _, c := range cases {
+		if got := fmt.Sprint(TwitchEventKinds(c.in)); got != c.want {
+			t.Errorf("TwitchEventKinds(%#v) = %s, want %s", c.in, got, c.want)
+		}
+	}
+	// the defaults can't be changed through a returned list
+	TwitchEventKinds(true)[0] = "x"
+	if DefaultTwitchEvents[0] != "follow" {
+		t.Fatal("TwitchEventKinds(true) shares DefaultTwitchEvents")
+	}
+}
+
+func TestTwitchEventsLoadAndSave(t *testing.T) {
+	c := Load(write(t, `{"twitchEvents":["follow"]}`))
+	if fmt.Sprint(TwitchEventKinds(c.TwitchEvents)) != "[follow]" {
+		t.Errorf("loaded %#v", c.TwitchEvents)
+	}
+	got, err := Encode(Saved{Host: "h", Port: float64(1), ReplyTo: Object{{"twitch", "a"}}, TwitchEvents: []string{"follow"}}.Object())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasSuffix(string(got), "\"replyTo\": {\n    \"twitch\": \"a\"\n  },\n  \"twitchEvents\": [\n    \"follow\"\n  ]\n}") {
+		t.Errorf("twitchEvents isn't written last:\n%s", got)
+	}
+	got, _ = Encode(Saved{Host: "h", Port: float64(1), TwitchEvents: []string{}}.Object())
+	if strings.Contains(string(got), "twitchEvents") {
+		t.Errorf("an empty list is written:\n%s", got)
 	}
 }

@@ -158,6 +158,32 @@ func (s *Store) SetYouTubeViewers(source string) {
 	s.save()
 }
 
+// TwitchEvents is the Twitch event kinds turned on in config.json, or nil
+// when they're off (config.TwitchEventKinds).
+func (s *Store) TwitchEvents() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return config.TwitchEventKinds(s.cfg.TwitchEvents)
+}
+
+// SetTwitchEvents turns Twitch events on or off and saves config.json. On
+// keeps a list that's already there, else it's the default kinds; off
+// leaves the key out. It returns the kinds now on.
+func (s *Store) SetTwitchEvents(on bool) []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	kinds := config.TwitchEventKinds(s.cfg.TwitchEvents)
+	switch {
+	case !on:
+		kinds = nil
+	case len(kinds) == 0:
+		kinds = append([]string(nil), config.DefaultTwitchEvents...)
+	}
+	s.cfg.TwitchEvents = kinds
+	s.save()
+	return append([]string(nil), kinds...)
+}
+
 // InfoPresets is config.json's infoPresets as last read or saved, for the
 // stream info panel to clean.
 func (s *Store) InfoPresets() any {
@@ -326,6 +352,7 @@ func (s *Store) save() {
 		Host: s.cfg.Host, Port: s.cfg.Port, Sources: refs,
 		TwitchClientID: s.cfg.TwitchClientID, YouTubeViewers: s.cfg.YouTubeViewers,
 		InfoPresets: presets, ReplyTo: s.pins.ToConfig(),
+		TwitchEvents: config.TwitchEventKinds(s.cfg.TwitchEvents),
 	}
 	if err := saved.Write(s.path); err != nil {
 		s.opts.Warn("Couldn't save config.json: " + err.Error())
