@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.0](https://github.com/IamMrCupp/duplexchat/compare/v0.23.4...v1.0.0) (2026-12-07)
+
+
+### Chores
+
+* **release:** release 1.0.0 ([baea93f](https://github.com/IamMrCupp/duplexchat/commit/baea93f748ffba4d2560002fee5a1eae82b6c323))
+
 ## [0.23.4](https://github.com/IamMrCupp/duplexchat/compare/v0.23.3...v0.23.4) (2026-12-07)
 
 
