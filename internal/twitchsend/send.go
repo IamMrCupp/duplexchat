@@ -22,7 +22,7 @@
 //
 // The stream info scope is asked for when the stream info panel starts a
 // sign-in, and kept by later sign-ins once granted. The panel's half
-// lives in info.go.
+// lives in info.go. Twitch events' scopes work the same way (events.go).
 package twitchsend
 
 import (
@@ -73,6 +73,10 @@ type Options struct {
 	// whoever shows something that depends on it can ask again now. A panic
 	// in it is contained.
 	OnAuthChange func()
+	// EventsWanted is whether Twitch events are turned on, so /setup can
+	// say when the sign-in lacks their permissions. nil: off. A panic in it
+	// is contained.
+	EventsWanted func() bool
 
 	IDBase, APIBase string // "" → https://id.twitch.tv, https://api.twitch.tv
 	Now             func() time.Time
@@ -196,6 +200,16 @@ func (s *Sender) MaxLength() int { return MaxMessage }
 // SetupState is what /setup shows: never a token or the device code.
 func (s *Sender) SetupState(int) *jsjson.Object {
 	has := s.hasInfoScope()
+	events := s.hasEventsScopes()
+	missing := s.MissingEventsScopes()
+	if missing == nil {
+		missing = []string{}
+	}
+	missingAny := make([]any, len(missing))
+	for i, m := range missing {
+		missingAny[i] = m
+	}
+	wanted := s.eventsWanted()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var p any
@@ -203,7 +217,9 @@ func (s *Sender) SetupState(int) *jsjson.Object {
 		p = ok("userCode", s.pending.userCode, "verificationUri", s.pending.verificationURI, "expiresAt", s.pending.expiresAt)
 	}
 	return ok("clientId", s.o.ClientID(), "scopes", Scopes, "infoScope", InfoScope,
-		"hasInfoScope", has, "pending", p, "pendingError", s.pendingError)
+		"hasInfoScope", has, "eventsScopes", EventsScopes, "hasEventsScopes", events,
+		"missingEventsScopes", missingAny, "eventsWanted", wanted,
+		"pending", p, "pendingError", s.pendingError)
 }
 
 // scopes is what the sign-in granted. Sign-ins from before scopes were
@@ -219,14 +235,7 @@ func (s *Sender) scopes() []any {
 	return []any{Scopes}
 }
 
-func (s *Sender) hasInfoScope() bool {
-	for _, v := range s.scopes() {
-		if v == InfoScope {
-			return true
-		}
-	}
-	return false
-}
+func (s *Sender) hasInfoScope() bool { return s.hasScope(InfoScope) }
 
 // ---------- http ----------
 
@@ -284,9 +293,9 @@ func (s *Sender) setClient(body *jsjson.Object) (*server.SetupResult, error) {
 }
 
 // startDeviceFlow asks Twitch for a code to show. body.info: the stream info
-// panel is asking, so ask for its scope too. A permission already granted is
-// asked for again, or signing in a second time from /setup would quietly
-// take it away.
+// panel is asking, so ask for its scope too; body.events: the same for
+// Twitch events. A permission already granted is asked for again, or
+// signing in a second time from /setup would quietly take it away.
 func (s *Sender) startDeviceFlow(ctx context.Context, body *jsjson.Object) (*server.SetupResult, error) {
 	clientID := s.o.ClientID()
 	if clientID == "" {
@@ -295,6 +304,9 @@ func (s *Sender) startDeviceFlow(ctx context.Context, body *jsjson.Object) (*ser
 	scopes := Scopes
 	if info, _ := body.Get("info"); info == true || s.hasInfoScope() {
 		scopes += " " + InfoScope
+	}
+	if events, _ := body.Get("events"); events == true || s.hasAnyEventsScope() {
+		scopes += " " + EventsScopes
 	}
 	s.mu.Lock()
 	s.stopPending()
