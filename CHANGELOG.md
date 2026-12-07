@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.4](https://github.com/IamMrCupp/duplexchat/compare/v0.23.3...v0.23.4) (2026-12-07)
+
+
+### Bug Fixes
+
+* **emotes:** load emotes over HTTP/1.1 so a slow 7TV doesn't drop channel sets ([46f7e5b](https://github.com/IamMrCupp/duplexchat/commit/46f7e5b2f1e21da8ba87243a2b338903497a34e6))
+
 ## [0.23.3](https://github.com/IamMrCupp/duplexchat/compare/v0.23.2...v0.23.3) (2026-12-03)
 
 
