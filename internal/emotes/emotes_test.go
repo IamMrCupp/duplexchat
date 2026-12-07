@@ -7,8 +7,10 @@ import (
 	"net/http/httptest"
 	"sort"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/IamMrCupp/duplexchat/internal/golden"
 )
@@ -106,5 +108,87 @@ func TestNormURL(t *testing.T) {
 		if got := normURL(in); got != want {
 			t.Errorf("normURL(%q) = %q", in, got)
 		}
+	}
+}
+
+// Emote requests that run at the same time each get their own HTTP/1.1
+// connection, as Node's fetch does, even from a server that offers HTTP/2.
+// Over one shared HTTP/2 connection a slow 7TV timed most channel sets out
+// at startup (streaming machine, 2026-12-06).
+func TestEmoteRequestsUseSeparateHTTP1Connections(t *testing.T) {
+	const n = 3
+	var (
+		arrived atomic.Int32
+		release = make(chan struct{})
+		mu      sync.Mutex
+		remotes = map[string]bool{}
+		protos  = map[string]bool{}
+	)
+	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		remotes[r.RemoteAddr] = true
+		protos[r.Proto] = true
+		mu.Unlock()
+		if r.URL.Path == "/probe" {
+			return
+		}
+		if arrived.Add(1) == n {
+			close(release)
+		}
+		select { // all n must be in flight at once
+		case <-release:
+		case <-r.Context().Done():
+		}
+		w.Write([]byte(`{}`))
+	}))
+	srv.EnableHTTP2 = true
+	srv.StartTLS()
+	t.Cleanup(srv.Close)
+
+	// The server does offer HTTP/2: a client that wants it gets it.
+	resp, err := srv.Client().Get(srv.URL + "/probe")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.ProtoMajor != 2 {
+		t.Fatalf("test server didn't speak HTTP/2 to an HTTP/2 client (%s)", resp.Proto)
+	}
+	mu.Lock()
+	remotes, protos = map[string]bool{}, map[string]bool{}
+	mu.Unlock()
+
+	tr := http1().Clone()
+	tr.TLSClientConfig.RootCAs = srv.Client().Transport.(*http.Transport).TLSClientConfig.RootCAs
+	l := &Loader{Client: &http.Client{Timeout: 10 * time.Second, Transport: tr}}
+	var wg sync.WaitGroup
+	errs := make(chan error, n)
+	for i := 0; i < n; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			var v any
+			errs <- l.getJSON(context.Background(), srv.URL+"/x", &v)
+		}()
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(protos) != 1 || !protos["HTTP/1.1"] {
+		t.Errorf("protocols = %v, want only HTTP/1.1", protos)
+	}
+	if len(remotes) != n {
+		t.Errorf("%d requests at once used %d connections, want %d", n, len(remotes), n)
+	}
+}
+
+// The loader's own client uses that transport.
+func TestDefaultClientIsHTTP1(t *testing.T) {
+	if tr, ok := New().client().Transport.(*http.Transport); !ok || tr != http1() || tr.ForceAttemptHTTP2 || tr.TLSNextProto == nil {
+		t.Fatal("the default emote client isn't the HTTP/1.1-only transport")
 	}
 }

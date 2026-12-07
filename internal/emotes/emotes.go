@@ -10,6 +10,7 @@ package emotes
 
 import (
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -49,8 +50,27 @@ func (l *Loader) client() *http.Client {
 	if l.Client != nil {
 		return l.Client
 	}
-	return &http.Client{Timeout: 10 * time.Second}
+	return &http.Client{Timeout: 10 * time.Second, Transport: http1()}
 }
+
+// http1 is the emote requests' transport: HTTP/1.1 only, so each request
+// that runs at the same time gets its own connection, as multichat's Node
+// fetch does. Over HTTP/2 they all share one connection, and when 7TV is
+// slow (it caps each connection's throughput) a few channel sets at once
+// miss the 10 s timeout together; those channels then have no 7TV emotes
+// until a restart. Seen on the streaming machine 2026-12-06.
+var http1 = sync.OnceValue(func() *http.Transport {
+	return &http.Transport{
+		Proxy:                 http.ProxyFromEnvironment,
+		ForceAttemptHTTP2:     false,
+		TLSClientConfig:       &tls.Config{NextProtos: []string{"http/1.1"}},
+		TLSNextProto:          map[string]func(string, *tls.Conn) http.RoundTripper{},
+		MaxIdleConns:          100,
+		IdleConnTimeout:       90 * time.Second,
+		TLSHandshakeTimeout:   10 * time.Second,
+		ExpectContinueTimeout: time.Second,
+	}
+})
 
 func (l *Loader) getJSON(ctx context.Context, url string, v any) error {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
