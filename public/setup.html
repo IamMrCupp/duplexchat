@@ -215,6 +215,13 @@ function clientIdForm(body, platform, current, placeholder) {
   body.appendChild(row);
 }
 
+// What each Twitch events permission lets duplexchat see.
+const EVENT_SCOPES = {
+  'moderator:read:followers': 'see new follows',
+  'channel:read:redemptions': 'see channel-point redemptions',
+  'channel:read:hype_train': 'see hype trains start and end',
+};
+
 sections.twitch = (body, p) => {
   if (!p.available) return;
   if (!p.clientId || editTwitchClient) {
@@ -244,14 +251,31 @@ sections.twitch = (body, p) => {
   } else if (p.signedIn) {
     row.appendChild(button('Sign out', '', b => act('/api/setup/twitch/signout', {}, b)));
   } else {
-    row.appendChild(button('Sign in', 'primary', b => act('/api/setup/twitch/signin', {}, b)));
+    // With Twitch events on, the first sign-in asks for their permissions too.
+    row.appendChild(button('Sign in', 'primary', b => act('/api/setup/twitch/signin', p.eventsWanted ? { events: true } : {}, b)));
     row.appendChild(button('Change client ID', '', () => { editTwitchClient = true; refresh(false, true); }));
   }
   body.appendChild(row);
+  // Twitch events are on but the sign-in can't see them yet: one click asks for the rest.
+  const missingEvents = p.missingEventsScopes || [];
+  if (p.signedIn && !p.pending && p.eventsWanted && missingEvents.length) {
+    body.appendChild(el('div', 'note bad', `Twitch events need ${missingEvents.length === 1 ? 'one more permission' : 'more permissions'}: ${missingEvents.join(' ')}. Sign in again to grant ${missingEvents.length === 1 ? 'it' : 'them'}.`));
+    const grant = el('div', 'row');
+    grant.appendChild(button('Grant event permissions', 'primary', b => act('/api/setup/twitch/signin', { events: true }, b)));
+    body.appendChild(grant);
+  }
   // What it says has to be what the sign-in holds, not what a first sign-in asks for.
-  body.appendChild(el('div', 'note', p.hasInfoScope
-    ? `Holds two Twitch permissions: ${p.scopes} — send chat messages as you — and ${p.infoScope} — change the stream's title, category and tags, granted from the stream info panel. Nothing else. Sign out drops both.`
-    : `Asks Twitch for one permission: ${p.scopes} — send chat messages as you. Nothing else.`));
+  const heldEvents = (p.eventsScopes || '').split(' ').filter(s => s && !missingEvents.includes(s));
+  if (p.signedIn && heldEvents.length) {
+    const held = [`${p.scopes} — send chat messages as you`];
+    if (p.hasInfoScope) held.push(`${p.infoScope} — change the stream's title, category and tags, granted from the stream info panel`);
+    for (const s of heldEvents) held.push(`${s} — ${EVENT_SCOPES[s] || 'Twitch events'} on your own channel, granted for Twitch events`);
+    body.appendChild(el('div', 'note', `Holds these Twitch permissions: ${held.join('; ')}. Nothing else. Sign out drops them all.`));
+  } else {
+    body.appendChild(el('div', 'note', p.hasInfoScope
+      ? `Holds two Twitch permissions: ${p.scopes} — send chat messages as you — and ${p.infoScope} — change the stream's title, category and tags, granted from the stream info panel. Nothing else. Sign out drops both.`
+      : `Asks Twitch for one permission: ${p.scopes} — send chat messages as you. Nothing else.`));
+  }
 };
 
 async function refresh(retried, force) {
