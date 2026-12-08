@@ -139,7 +139,7 @@ func (c *Client) session(ctx context.Context, w want) (out outcome) {
 	// The sockets are read under their own context, ended only after
 	// they've been closed: cancelling ctx (a Kick, shutdown) then says
 	// goodbye with a close frame instead of cutting the connection.
-	io, stopIO := context.WithCancel(context.WithoutCancel(ctx))
+	ioCtx, stopIO := context.WithCancel(context.WithoutCancel(ctx))
 	defer stopIO()
 	c.setStatus("connecting", "")
 	msgs := make(chan inbound)
