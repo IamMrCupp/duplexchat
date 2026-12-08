@@ -239,8 +239,9 @@ Append them to the overlay URL, joined with `&`, for example
 | `viewersfmt=full` | never abbreviate — `12,345` instead of `12.3K` |
 | `events=follow,redemption` | show only these Twitch event lines; `events=none` hides them all. Chat, subs and raids always show. Default: every kind |
 
-**Twitch event lines** (follows and channel-point redemptions) are system lines
-with one extra class per kind — `ev-follow`, `ev-redemption` — on the overlay
+**Twitch event lines** (follows, channel-point redemptions, and hype trains
+starting and ending) are system lines with one extra class per kind —
+`ev-follow`, `ev-redemption`, `ev-hype_train` — on the overlay
 and the dock, so `overlay.css` can style or hide one kind. The dock takes the
 same `events=` filter: `/dock?events=redemption`.
 

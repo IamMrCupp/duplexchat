@@ -1,6 +1,6 @@
 // Package twitchevents shows Twitch events that IRC doesn't carry —
-// follows and channel-point redemptions on the signed-in user's own
-// channel — as system lines in the dock and on the overlay (#110). It reads
+// follows, channel-point redemptions and hype trains on the signed-in
+// user's own channel — as system lines in the dock and on the overlay (#110). It reads
 // them from EventSub over a WebSocket:
 // https://dev.twitch.tv/docs/eventsub/handling-websocket-events/
 //
@@ -190,9 +190,7 @@ func (c *Client) want() (w want) {
 	}()
 	var wanted []sub
 	for _, k := range c.Kinds() {
-		if s, ok := subByKind[k]; ok {
-			wanted = append(wanted, s)
-		}
+		wanted = append(wanted, subByKind[k]...)
 	}
 	if len(wanted) == 0 {
 		return want{state: "off", key: "off"}
@@ -213,12 +211,12 @@ func (c *Client) want() (w want) {
 		}
 	}
 	h, found := c.Handlers(login)
-	var kinds []string
+	var types []string
 	for _, s := range w.subs {
-		kinds = append(kinds, s.kind)
+		types = append(types, s.typ)
 	}
 	w.userID, w.login, w.h = userID, login, h
-	w.key = strings.Join([]string{userID, login, strings.Join(kinds, ","), boolKey(found)}, "|")
+	w.key = strings.Join([]string{userID, login, strings.Join(types, ","), boolKey(found)}, "|")
 	switch {
 	case !found:
 		w.state, w.detail = "offline", "add your own channel, twitch.tv/"+login+", as a source"
@@ -333,32 +331,43 @@ func (c *Client) waitForChange(ctx context.Context, key string, timer <-chan tim
 	}
 }
 
-// sub is one EventSub subscription type this version shows.
+// sub is one EventSub subscription type this version shows. A kind may
+// take more than one (a hype train is begin and end); a session tracks
+// each type on its own, keyed by typ.
 type sub struct {
 	kind, typ, version, scope, label string
 	moderator                        bool // the condition names the moderator too
 }
 
 // subs are the kinds this version can show, by config.json's names.
-// Hype trains come with #110 step 8; config.json may already list them.
+// Hype trains are begin and end only: progress fires on every
+// contribution, too chatty for a chat overlay. v1 of both is deprecated.
 var subs = []sub{
 	{kind: app.KindFollow, typ: "channel.follow", version: "2", scope: "moderator:read:followers", label: "follows", moderator: true},
 	{kind: app.KindRedemption, typ: "channel.channel_points_custom_reward_redemption.add", version: "1", scope: "channel:read:redemptions", label: "redemptions"},
+	{kind: app.KindHypeTrain, typ: "channel.hype_train.begin", version: "2", scope: "channel:read:hype_train", label: "hype trains"},
+	{kind: app.KindHypeTrain, typ: "channel.hype_train.end", version: "2", scope: "channel:read:hype_train", label: "hype trains"},
 }
 
-var subByKind, subByType = func() (map[string]sub, map[string]sub) {
-	k, t := map[string]sub{}, map[string]sub{}
+var subByKind, subByType = func() (map[string][]sub, map[string]sub) {
+	k, t := map[string][]sub{}, map[string]sub{}
 	for _, s := range subs {
-		k[s.kind], t[s.typ] = s, s
+		k[s.kind] = append(k[s.kind], s)
+		t[s.typ] = s
 	}
 	return k, t
 }()
 
 // offDetail is the live status's note: which kinds aren't showing, and why.
+// off is by subscription type; a kind whose types are off for the same
+// reason says it once.
 func offDetail(off map[string]string) string {
 	var parts []string
+	said := map[string]bool{}
 	for _, s := range subs {
-		if why, ok := off[s.kind]; ok {
+		why, ok := off[s.typ]
+		if ok && !said[s.label+": "+why] {
+			said[s.label+": "+why] = true
 			parts = append(parts, s.label+": "+why)
 		}
 	}

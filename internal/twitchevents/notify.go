@@ -3,6 +3,7 @@ package twitchevents
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"strconv"
 	"time"
 
@@ -45,7 +46,7 @@ func (c *Client) handle(w want, data []byte, live map[string]bool) {
 		typ = env.Payload.Subscription.Type
 	}
 	s, ok := subByType[typ]
-	if !ok || !live[s.kind] {
+	if !ok || !live[s.typ] {
 		return
 	}
 	switch s.kind {
@@ -53,6 +54,8 @@ func (c *Client) handle(w want, data []byte, live map[string]bool) {
 		c.follow(w, id, env.Payload.Event)
 	case app.KindRedemption:
 		c.redemption(w, id, env.Payload.Event)
+	case app.KindHypeTrain:
+		c.hypeTrain(w, id, s.typ == "channel.hype_train.end", env.Payload.Event)
 	}
 }
 
@@ -213,4 +216,56 @@ func (c *Client) redemption(w want, id string, raw json.RawMessage) {
 	c.publish(w, "tw:es:"+id, a, fmt.Sprintf("%s redeemed %s (%d)", a.Name, e.Reward.Title, e.Reward.Cost), app.Event{
 		PlatformID: id, At: c.at(e.RedeemedAt), Platform: "twitch", Kind: app.KindRedemption, User: e.user(),
 	})
+}
+
+// hypeTrain is channel.hype_train.begin and .end v2: one line when a train
+// starts and one when it ends. Progress isn't shown (it fires on every
+// contribution), nor are the top contributors. Begin and end of one train
+// share its id but not their message ids, so both show.
+func (c *Client) hypeTrain(w want, id string, ended bool, raw json.RawMessage) {
+	var e struct {
+		Type      string `json:"type"`
+		Shared    bool   `json:"is_shared_train"`
+		Level     int64  `json:"level"`
+		Total     int64  `json:"total"`
+		Goal      int64  `json:"goal"`
+		StartedAt string `json:"started_at"`
+		EndedAt   string `json:"ended_at"`
+	}
+	if err := json.Unmarshal(raw, &e); err != nil {
+		c.logf("hype train event: " + err.Error())
+		return
+	}
+	level := uint32(min(max(e.Level, 0), math.MaxUint32))
+	amount := app.HypeTrainAmount{Level: level, Total: uint64(max(e.Total, 0)), Ended: ended}
+	name := trainName(e.Type, e.Shared)
+	text := fmt.Sprintf("%s level %d!", name, level)
+	at := e.StartedAt
+	if ended {
+		text = fmt.Sprintf("%s ended at level %d!", name, level)
+		at = e.EndedAt
+	} else if e.Goal > 0 {
+		g := uint64(e.Goal)
+		amount.Goal = &g
+	}
+	c.publish(w, "tw:es:"+id, app.Author{Name: "Hype Train", Roles: []string{}}, text, app.Event{
+		PlatformID: id, At: c.at(at), Platform: "twitch", Kind: app.KindHypeTrain, Amount: amount,
+	})
+}
+
+// trainName is what the line calls the train. v2's type is regular,
+// golden_kappa, treasure or mythic, and a train may be shared between
+// channels. Mythic and unknown types read as a plain Hype Train.
+func trainName(typ string, shared bool) string {
+	name := "Hype Train"
+	switch typ {
+	case "golden_kappa":
+		name = "Golden Kappa Train"
+	case "treasure":
+		name = "Treasure Train"
+	}
+	if shared {
+		name = "Shared " + name
+	}
+	return name
 }
