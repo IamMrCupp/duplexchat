@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.1](https://github.com/IamMrCupp/duplexchat/compare/v1.6.0...v1.6.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **signin:** clear the old problem before a new sign-in's tokens land ([c8ac403](https://github.com/IamMrCupp/duplexchat/commit/c8ac403e269b7ed44bf53e10cadb3a1ae22f5271))
+
 ## [1.6.0](https://github.com/IamMrCupp/duplexchat/compare/v1.5.0...v1.6.0) (2026-12-08)
 
 
