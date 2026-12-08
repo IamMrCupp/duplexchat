@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/IamMrCupp/duplexchat/compare/v1.3.0...v1.4.0) (2026-12-08)
+
+
+### Features
+
+* **app:** typed event object on system lines ([101561b](https://github.com/IamMrCupp/duplexchat/commit/101561b80253ec1dfb0300a0de0c5d95268b1de1))
+
 ## [1.3.0](https://github.com/IamMrCupp/duplexchat/compare/v1.2.0...v1.3.0) (2026-12-08)
 
 
