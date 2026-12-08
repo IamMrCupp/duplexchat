@@ -1,0 +1,215 @@
+package twitchevents
+
+import (
+	"encoding/json"
+	"fmt"
+	"strconv"
+	"time"
+
+	"github.com/IamMrCupp/duplexchat/internal/app"
+)
+
+const (
+	// dedupSize is how many message ids are remembered: Twitch delivers at
+	// least once, and a redelivery keeps its id.
+	dedupSize = 500
+	// maxAge drops anything older, as Twitch advises against replays.
+	maxAge = 10 * time.Minute
+	// More than floodCount follows within floodWindow become one line that
+	// counts up, until a floodWindow passes with no follow.
+	floodCount  = 5
+	floodWindow = 10 * time.Second
+)
+
+// handle shows one notification. A panic here loses that one event, never
+// the session (as safeHandle does for IRC).
+func (c *Client) handle(w want, data []byte, live map[string]bool) {
+	defer func() {
+		if v := recover(); v != nil {
+			c.logf(v)
+		}
+	}()
+	var env envelope
+	if json.Unmarshal(data, &env) != nil || env.Metadata.MessageType != "notification" {
+		return
+	}
+	id := env.Metadata.MessageID
+	if id == "" || c.dup(id) {
+		return
+	}
+	if at, err := time.Parse(time.RFC3339Nano, env.Metadata.MessageTimestamp); err == nil && c.Now().Sub(at) > maxAge {
+		return
+	}
+	typ := env.Metadata.SubscriptionType
+	if typ == "" {
+		typ = env.Payload.Subscription.Type
+	}
+	s, ok := subByType[typ]
+	if !ok || !live[s.kind] {
+		return
+	}
+	switch s.kind {
+	case app.KindFollow:
+		c.follow(w, id, env.Payload.Event)
+	case app.KindRedemption:
+		c.redemption(w, id, env.Payload.Event)
+	}
+}
+
+// dup remembers id and says whether it was already seen this run.
+func (c *Client) dup(id string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.seen == nil {
+		c.seen = map[string]bool{}
+	}
+	if c.seen[id] {
+		return true
+	}
+	c.seen[id] = true
+	c.seenRing = append(c.seenRing, id)
+	if len(c.seenRing) > dedupSize {
+		delete(c.seen, c.seenRing[0])
+		c.seenRing = c.seenRing[1:]
+	}
+	return false
+}
+
+type eventUser struct {
+	UserID    string `json:"user_id"`
+	UserLogin string `json:"user_login"`
+	UserName  string `json:"user_name"`
+}
+
+func (u eventUser) author() app.Author {
+	name := u.UserName
+	if name == "" {
+		name = u.UserLogin
+	}
+	login := u.UserLogin
+	return app.Author{Name: name, Roles: []string{}, Key: &login}
+}
+
+func (u eventUser) user() app.EventUser {
+	return app.EventUser{ID: u.UserID, Login: u.UserLogin, Display: u.author().Name}
+}
+
+// at is the event's own time when Twitch gives one, else now.
+func (c *Client) at(s string) string {
+	if t, err := time.Parse(time.RFC3339Nano, s); err == nil {
+		return app.EventAt(t)
+	}
+	return app.EventAt(c.Now())
+}
+
+// publish sends one line through the source's handlers. An event that
+// wouldn't pass Castwright's checks still shows, without the event object.
+func (c *Client) publish(w want, id string, author app.Author, text string, ev app.Event) {
+	fields := app.EventLine(id, author, text, ev)
+	if err := ev.Validate(); err != nil {
+		c.logf("event " + id + ": " + err.Error())
+		fields = fields[:len(fields)-1]
+	}
+	if w.h.Message != nil {
+		w.h.Message(fields)
+	}
+}
+
+// follow is channel.follow v2.
+func (c *Client) follow(w want, id string, raw json.RawMessage) {
+	var e struct {
+		eventUser
+		FollowedAt string `json:"followed_at"`
+	}
+	if err := json.Unmarshal(raw, &e); err != nil {
+		c.logf("follow event: " + err.Error())
+		return
+	}
+	if c.flooded(w, id) {
+		return
+	}
+	a := e.author()
+	c.publish(w, "tw:es:"+id, a, a.Name+" followed!", app.Event{
+		PlatformID: id, At: c.at(e.FollowedAt), Platform: "twitch", Kind: app.KindFollow, User: e.user(),
+	})
+}
+
+// followFlood is the follow counter for bot floods.
+type followFlood struct {
+	recent []time.Time
+	id     string // the first follow of the flood; "" when there's none
+	n      int
+	last   time.Time
+	shown  string // the line on screen now
+}
+
+// flooded counts one follow and says whether it went into a flood line
+// instead of a line of its own. The line counts up by replacing itself:
+// the pages keep the first line with any id, so each count is a new one.
+func (c *Client) flooded(w want, msgID string) bool {
+	now := c.Now()
+	c.mu.Lock()
+	f := &c.follows
+	keep := f.recent[:0]
+	for _, t := range f.recent {
+		if now.Sub(t) <= floodWindow {
+			keep = append(keep, t)
+		}
+	}
+	f.recent = append(keep, now)
+	if f.id != "" && now.Sub(f.last) > floodWindow {
+		f.id, f.n, f.shown = "", 0, ""
+	}
+	if f.id == "" && len(f.recent) <= floodCount {
+		c.mu.Unlock()
+		return false
+	}
+	if f.id == "" {
+		f.id = msgID
+	}
+	f.n++
+	f.last = now
+	old := f.shown
+	f.shown = "tw:es:follows:" + f.id + ":" + strconv.Itoa(f.n)
+	id, n := f.shown, f.n
+	c.mu.Unlock()
+
+	if old != "" && w.h.Remove != nil {
+		w.h.Remove(old)
+	}
+	text := fmt.Sprintf("+%d new followers", n)
+	if n == 1 {
+		text = "+1 new follower"
+	}
+	if w.h.Message != nil {
+		w.h.Message([]app.Field{
+			{Key: "id", Value: id},
+			{Key: "kind", Value: "system"},
+			{Key: "author", Value: app.Author{Name: "Twitch", Roles: []string{}}},
+			{Key: "parts", Value: []app.Part{}},
+			{Key: "system", Value: text},
+		})
+	}
+	return true
+}
+
+// redemption is channel.channel_points_custom_reward_redemption.add v1.
+// The viewer's text isn't repeated: IRC already shows it as chat.
+func (c *Client) redemption(w want, id string, raw json.RawMessage) {
+	var e struct {
+		eventUser
+		RedeemedAt string `json:"redeemed_at"`
+		Reward     struct {
+			Title string `json:"title"`
+			Cost  int64  `json:"cost"`
+		} `json:"reward"`
+	}
+	if err := json.Unmarshal(raw, &e); err != nil {
+		c.logf("redemption event: " + err.Error())
+		return
+	}
+	a := e.author()
+	c.publish(w, "tw:es:"+id, a, fmt.Sprintf("%s redeemed %s (%d)", a.Name, e.Reward.Title, e.Reward.Cost), app.Event{
+		PlatformID: id, At: c.at(e.RedeemedAt), Platform: "twitch", Kind: app.KindRedemption, User: e.user(),
+	})
+}

@@ -26,6 +26,7 @@ import (
 	"github.com/IamMrCupp/duplexchat/internal/server"
 	"github.com/IamMrCupp/duplexchat/internal/sources"
 	"github.com/IamMrCupp/duplexchat/internal/twitch"
+	"github.com/IamMrCupp/duplexchat/internal/twitchevents"
 	"github.com/IamMrCupp/duplexchat/internal/twitchsend"
 	"github.com/IamMrCupp/duplexchat/internal/viewers"
 	"github.com/IamMrCupp/duplexchat/internal/window"
@@ -110,10 +111,36 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 			go counts.RefreshNow(context.Background())
 		}
 	}
+	// Twitch events (EventSub): follows and redemptions on the signed-in
+	// user's own channel, shown through that channel's source. Built below
+	// once the sender exists; kicked whenever the sign-in, the toggle or the
+	// sources change.
+	var events *twitchevents.Client
+	kickEvents := func() {
+		if events != nil {
+			events.Kick()
+		}
+	}
 	twitchSender := twitchsend.New(twitchsend.Options{
 		Store: vault, ClientID: store.TwitchClientID, SetClientID: store.SetTwitchClientID,
-		IDBase: twitchHTTP, APIBase: twitchHTTP, OnAuthChange: viewersStale,
+		IDBase: twitchHTTP, APIBase: twitchHTTP,
+		OnAuthChange: func() { viewersStale(); kickEvents() },
+		EventsWanted: func() bool { return len(store.TwitchEvents()) > 0 },
 	})
+	if sendLock.Held {
+		events = &twitchevents.Client{
+			// DUPLEXCHAT_TWITCH_EVENTSUB points it at another EventSub (tests)
+			URL: getenv("DUPLEXCHAT_TWITCH_EVENTSUB"), APIBase: twitchHTTP,
+			Token: twitchSender, Handlers: chats.TwitchSource, Kinds: store.TwitchEvents,
+			Status: chats.SetTwitchEventsStatus, Log: log.Write,
+		}
+		chats.TwitchEventsChanged = func([]string) { kickEvents() }
+		chats.SourcesChanged = kickEvents
+	} else {
+		const elsewhere = "Twitch events come from the copy of the server that owns sending."
+		chats.SetTwitchEventsStatus("offline", elsewhere)
+		chats.TwitchEventsChanged = func([]string) { chats.SetTwitchEventsStatus("offline", elsewhere) }
+	}
 	youtubeSender := youtubesend.New(youtubesend.Options{
 		Store: vault, Endpoints: googleEndpoints(getenv("DUPLEXCHAT_GOOGLE_HTTP")), OnAuthChange: viewersStale,
 		GetViewerSource: store.YouTubeViewers, SetViewerSource: store.SetYouTubeViewers,
@@ -155,7 +182,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		Port:         actual,
 		Token:        gate.NewToken(),
 		Panel:        chats,
-		TwitchEvents: chats, // the reader itself comes with #110 step 5
+		TwitchEvents: chats,
 		Pages:        pages(),
 		Events:       feed,
 		FontsDir:     fontsDir,
@@ -187,6 +214,9 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 	}
 	fmt.Fprint(stdout, server.Banner(actual, server.LANOrigins(cfg.Host, actual), notes))
 	chats.Start()
+	if events != nil {
+		go events.Run(ctx)
+	}
 	if *openWindow {
 		go func() {
 			time.Sleep(300 * time.Millisecond)

@@ -3,6 +3,8 @@ package app
 import (
 	"fmt"
 	"testing"
+
+	"github.com/IamMrCupp/duplexchat/internal/sources"
 )
 
 func TestTwitchEventsCard(t *testing.T) {
@@ -42,5 +44,52 @@ func TestTwitchEventsCard(t *testing.T) {
 	}
 	if heard[1] != nil {
 		t.Fatalf("off told %#v, want nil", heard[1])
+	}
+}
+
+// The events reader publishes through the Twitch source reading the
+// signed-in user's channel, and hears every source change.
+func TestTwitchSourceAndSourcesChanged(t *testing.T) {
+	var changes int
+	var fa *fakeAdapter
+	a := newApp(t, map[string]Factory{"twitch": func(e sources.Entry, h Handlers) (Adapter, string, error) {
+		fa = &fakeAdapter{h: h}
+		return fa, "examplechannel", nil
+	}})
+	a.SourcesChanged = func() { changes++ }
+	if _, ok := a.TwitchSource("examplechannel"); ok {
+		t.Fatal("found a source before any was added")
+	}
+	if _, err := a.AddSource("https://www.youtube.com/@examplechannel/live"); err != nil {
+		t.Fatal(err)
+	}
+	e, err := a.AddSource("https://www.twitch.tv/ExampleChannel")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if changes != 2 {
+		t.Errorf("changes = %d after two adds", changes)
+	}
+	for _, login := range []string{"", "other", "youtube"} {
+		if _, ok := a.TwitchSource(login); ok {
+			t.Errorf("TwitchSource(%q) found one", login)
+		}
+	}
+	h, ok := a.TwitchSource("EXAMPLECHANNEL")
+	if !ok {
+		t.Fatal("the matching source wasn't found")
+	}
+	h.Message(EventLine("tw:es:f1", Author{"V", nil, []string{}, str("v")}, "V followed!", Event{}))
+	hist := histJSON(a)
+	if len(hist) != 1 || hist[0]["source"] != e.ID || hist[0]["channel"] != "examplechannel" || hist[0]["platform"] != "twitch" {
+		t.Errorf("history = %v", hist)
+	}
+	fa.h.Status("live", "")
+	if changes != 3 {
+		t.Errorf("changes = %d after a status change", changes)
+	}
+	a.RemoveSource(e.ID)
+	if _, ok := a.TwitchSource("examplechannel"); ok {
+		t.Error("still found after removal")
 	}
 }

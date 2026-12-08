@@ -6,6 +6,7 @@ package app
 
 import (
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -53,6 +54,10 @@ type App struct {
 	// TwitchEventsChanged hears the panel's Twitch events switch: the kinds
 	// now on, nil for off. Called outside the App's lock.
 	TwitchEventsChanged func(kinds []string)
+	// SourcesChanged hears every change to the source list or a source's
+	// status, so the Twitch events reader can look for its channel again.
+	// It must not block.
+	SourcesChanged func()
 
 	mu                sync.Mutex
 	adapters          map[string]Adapter
@@ -67,7 +72,23 @@ func (a *App) now() time.Time {
 	return time.Now()
 }
 
-func (a *App) status() { a.Hub.Status(a.Store.Status()) }
+func (a *App) status() {
+	a.Hub.Status(a.Store.Status())
+	if a.SourcesChanged != nil {
+		a.SourcesChanged()
+	}
+}
+
+// TwitchSource is the handlers of the Twitch source reading login's chat
+// (the first, if several do), for the events reader to publish through.
+func (a *App) TwitchSource(login string) (Handlers, bool) {
+	for _, e := range a.Store.List() {
+		if e.Platform == "twitch" && login != "" && strings.EqualFold(e.Channel, login) {
+			return a.handlers(e.ID, e.Platform), true
+		}
+	}
+	return Handlers{}, false
+}
 
 // start builds and starts the reader for e, if its platform has one.
 func (a *App) start(e sources.Entry) {
