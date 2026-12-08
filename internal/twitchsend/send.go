@@ -467,12 +467,16 @@ func (s *Sender) poll(p *pending) error {
 		}
 		tokens.Set("userId", jsjson.ToString(get(u, "id"))).Set("login", login).Set("displayName", display)
 		s.session.Invalidate()
+		// Clear the old problem before the tokens land: once they're on disk
+		// the sign-in counts, and a 401 in that gap must keep its "expired".
+		prev := s.session.Problem()
+		s.session.SetProblem("")
 		if err := s.o.Store.Set(section, tokens); err != nil {
+			s.session.SetProblem(prev)
 			s.mu.Unlock()
 			return err
 		}
 		s.stopPending()
-		s.session.SetProblem("")
 		s.pendingError = ""
 		s.mu.Unlock()
 		s.authChanged()
