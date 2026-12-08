@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/IamMrCupp/duplexchat/compare/v1.1.0...v1.2.0) (2026-12-08)
+
+
+### Features
+
+* **twitchsend:** ask for event scopes when events are turned on ([df3c7d9](https://github.com/IamMrCupp/duplexchat/commit/df3c7d947ebc3a59d8de92bae738f42c3d20ea96))
+
 ## [1.1.0](https://github.com/IamMrCupp/duplexchat/compare/v1.0.0...v1.1.0) (2026-12-08)
 
 
