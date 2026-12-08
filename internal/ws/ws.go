@@ -178,10 +178,10 @@ func Dial(ctx context.Context, rawURL string, opts *Options) (*Conn, error) {
 		nc = tc
 	}
 
-	// The handshake obeys ctx; afterwards, Read takes its own.
-	if dl, ok := ctx.Deadline(); ok {
-		nc.SetDeadline(dl)
-	}
+	// The handshake obeys ctx; afterwards, Read takes its own. Only the
+	// AfterFunc cuts the socket, so by the time a read fails ctx.Err() is
+	// set; a socket deadline equal to ctx's could fire first and leak a
+	// bare i/o timeout.
 	stop := context.AfterFunc(ctx, func() { nc.SetDeadline(time.Unix(1, 0)) })
 	c, err := handshake(nc, u, opts)
 	if !stop() || err != nil {
