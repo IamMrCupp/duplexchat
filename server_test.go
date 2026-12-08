@@ -85,7 +85,7 @@ func start(t *testing.T, config map[string]any, env ...string) *instance {
 
 // offline keeps the binary off the internet: Twitch and YouTube go
 // to a port nothing listens on.
-var offline = []string{"DUPLEXCHAT_TWITCH_IRC=127.0.0.1:1", "DUPLEXCHAT_TWITCH_HTTP=http://127.0.0.1:1", "DUPLEXCHAT_GOOGLE_HTTP=http://127.0.0.1:1", "DUPLEXCHAT_YOUTUBE_ORIGIN=http://127.0.0.1:1"}
+var offline = []string{"DUPLEXCHAT_TWITCH_IRC=127.0.0.1:1", "DUPLEXCHAT_TWITCH_HTTP=http://127.0.0.1:1", "DUPLEXCHAT_GOOGLE_HTTP=http://127.0.0.1:1", "DUPLEXCHAT_YOUTUBE_ORIGIN=http://127.0.0.1:1", "DUPLEXCHAT_TWITCH_EVENTSUB=ws://127.0.0.1:1/ws"}
 
 func startIn(t *testing.T, dir string, env ...string) *instance {
 	t.Helper()
