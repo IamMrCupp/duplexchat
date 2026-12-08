@@ -23,8 +23,8 @@ jobs:
           go-version-file: go.mod
       - if: matrix.code == 'main'
         shell: bash
-        run: git checkout origin/main -- internal/secrets/store.go internal/twitchsend/fake_test.go
+        run: git checkout origin/main -- internal/secrets/store.go internal/twitchsend/fake_test.go && rm internal/secrets/retry_windows_test.go
       - shell: bash
-        run: go test -count=50 -run 'TestTwoCopiesUseTheRotatedRefreshToken' ./internal/twitchsend/ 2>&1 | tail -40
+        run: go test -count=5 -v -run TestStress131 ./internal/secrets/ 2>&1 | grep -E "errors|FAIL|ok" || true
       - shell: bash
         run: set -o pipefail; go test -count=50 -run 'TestTwoCopiesUseTheRotatedRefreshToken' ./internal/twitchsend/ 2>&1 | grep -E "^(--- FAIL|ok|FAIL)" | sort | uniq -c
