@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/IamMrCupp/duplexchat/compare/v1.2.0...v1.3.0) (2026-12-08)
+
+
+### Features
+
+* **config:** twitchEvents setting and panel toggle ([d6b76b4](https://github.com/IamMrCupp/duplexchat/commit/d6b76b4f048c8c25fedee5aa61a1371e9d708a5b))
+
 ## [1.2.0](https://github.com/IamMrCupp/duplexchat/compare/v1.1.0...v1.2.0) (2026-12-08)
 
 
