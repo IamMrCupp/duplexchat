@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.1.0](https://github.com/IamMrCupp/duplexchat/compare/v1.0.0...v1.1.0) (2026-12-08)
+
+
+### Features
+
+* **ws:** minimal RFC 6455 client on the standard library ([17e1724](https://github.com/IamMrCupp/duplexchat/commit/17e1724189344e90722847639ddfb1d717f71e92))
+
+
+### Bug Fixes
+
+* **ws:** report a handshake timeout as the context's error every time ([44dc037](https://github.com/IamMrCupp/duplexchat/commit/44dc037db6134e22a47fd1148033f83eac9bb861))
+
 ## [1.0.0](https://github.com/IamMrCupp/duplexchat/compare/v0.23.4...v1.0.0) (2026-12-07)
 
 
