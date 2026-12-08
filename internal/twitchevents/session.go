@@ -136,11 +136,14 @@ func (l *link) close() {
 // Twitch's reconnects. It returns when the connection is lost for good, or
 // when there's nothing left to show.
 func (c *Client) session(ctx context.Context, w want) (out outcome) {
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
+	// The sockets are read under their own context, ended only after
+	// they've been closed: cancelling ctx (a Kick, shutdown) then says
+	// goodbye with a close frame instead of cutting the connection.
+	io, stopIO := context.WithCancel(context.WithoutCancel(ctx))
+	defer stopIO()
 	c.setStatus("connecting", "")
 	msgs := make(chan inbound)
-	cur := c.open(ctx, c.URL, msgs)
+	cur := c.open(ioCtx, c.URL, msgs)
 	var next *link
 	defer func() {
 		cur.close()
@@ -232,7 +235,7 @@ func (c *Client) session(ctx context.Context, w want) (out outcome) {
 			c.handle(w, in.data, live)
 		case "session_reconnect":
 			if url := env.Payload.Session.ReconnectURL; url != "" && next == nil {
-				next = c.open(ctx, url, msgs)
+				next = c.open(ioCtx, url, msgs)
 			}
 		case "revocation":
 			s, ok := subByType[env.Payload.Subscription.Type]
