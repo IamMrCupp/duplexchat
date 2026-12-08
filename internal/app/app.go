@@ -50,9 +50,14 @@ type App struct {
 	Now     func() time.Time
 	Random  func() string // the random tail of a test message's ID
 
-	mu       sync.Mutex
-	adapters map[string]Adapter
-	testN    int
+	// TwitchEventsChanged hears the panel's Twitch events switch: the kinds
+	// now on, nil for off. Called outside the App's lock.
+	TwitchEventsChanged func(kinds []string)
+
+	mu                sync.Mutex
+	adapters          map[string]Adapter
+	testN             int
+	evState, evDetail string
 }
 
 func (a *App) now() time.Time {

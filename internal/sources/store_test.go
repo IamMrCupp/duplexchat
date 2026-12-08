@@ -225,3 +225,46 @@ func TestInfoPresetsSurviveSaves(t *testing.T) {
 		t.Fatalf("empty list kept the key:\n%s", read())
 	}
 }
+
+// Twitch events: the panel's switch writes the default kinds, keeps a list
+// already in the file, survives the panel's own saves, and off drops the key.
+func TestTwitchEventsSurviveSaves(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.json")
+	if err := os.WriteFile(path, []byte(`{"port": 3131, "sources": [], "twitchEvents": ["redemption", "future_kind"]}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	read := func() string {
+		b, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	s := NewStore(config.Load(path), path, Options{NewID: counterIDs()})
+	if got := fmt.Sprint(s.TwitchEvents()); got != "[redemption future_kind]" {
+		t.Fatalf("TwitchEvents = %s", got)
+	}
+	if _, err := s.Add("https://www.twitch.tv/examplechannel"); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(read(), "\"twitchEvents\": [\n    \"redemption\",\n    \"future_kind\"\n  ]") {
+		t.Fatalf("lost or changed on a source save:\n%s", read())
+	}
+	if got := fmt.Sprint(s.SetTwitchEvents(true)); got != "[redemption future_kind]" {
+		t.Fatalf("on with a list = %s, want the list kept", got)
+	}
+	if got := s.SetTwitchEvents(false); got != nil || s.TwitchEvents() != nil || strings.Contains(read(), "twitchEvents") {
+		t.Fatalf("off = %v, file:\n%s", got, read())
+	}
+	if got := fmt.Sprint(s.SetTwitchEvents(true)); got != "[follow redemption hype_train]" {
+		t.Fatalf("on from off = %s", got)
+	}
+	if !strings.Contains(read(), `"hype_train"`) {
+		t.Fatalf("not saved:\n%s", read())
+	}
+	// the returned list is a copy
+	s.SetTwitchEvents(true)[0] = "x"
+	if s.TwitchEvents()[0] != "follow" {
+		t.Fatal("SetTwitchEvents returned the store's own list")
+	}
+}

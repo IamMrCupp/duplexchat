@@ -152,13 +152,14 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 	})
 
 	handler := server.New(server.Options{
-		Port:     actual,
-		Token:    gate.NewToken(),
-		Panel:    chats,
-		Pages:    pages(),
-		Events:   feed,
-		FontsDir: fontsDir,
-		Log:      log.Write,
+		Port:         actual,
+		Token:        gate.NewToken(),
+		Panel:        chats,
+		TwitchEvents: chats, // the reader itself comes with #110 step 5
+		Pages:        pages(),
+		Events:       feed,
+		FontsDir:     fontsDir,
+		Log:          log.Write,
 		Disabled: func() string {
 			if sendLock.Held {
 				return ""

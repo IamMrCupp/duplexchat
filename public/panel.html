@@ -110,6 +110,7 @@
     padding: 9px 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .hint { color: var(--mut); font-size: 13px; margin-top: 10px; }
+  .hint a { color: var(--acc); }
   .hint code, .help code, td code {
     font-family: var(--mono); font-size: 12px;
     background: var(--field); border-radius: 5px; padding: 1px 6px;
@@ -159,6 +160,19 @@
     <span>youtu.be/…</span>
   </div>
   <div id="err"></div>
+</div>
+
+<div class="card" id="evCard" hidden>
+  <h2>Twitch events</h2>
+  <div class="row">
+    <span class="dot" id="evDot"></span>
+    <div class="src-main">
+      <div id="evTitle">Follows, channel-point redemptions and hype trains</div>
+      <div class="src-state" id="evState"></div>
+    </div>
+    <button id="evToggle"></button>
+  </div>
+  <div class="hint">Shown as lines in the chat, from your own Twitch channel. They need a Twitch sign-in with event permissions: <a href="/setup">/setup</a> asks for them.</div>
 </div>
 
 <div class="card">
@@ -322,6 +336,44 @@ async function write(path, opts = {}) {
   }
 }
 
+// Twitch events: a duplexchat card with its own route. A server without the
+// route (404) leaves the card hidden.
+const EV_LABEL = { off: 'off', connecting: 'connecting…', live: 'on', offline: 'on, not running', error: 'error' };
+let evOn = false;
+function renderEvents(e) {
+  const card = document.getElementById('evCard');
+  if (!e) { card.hidden = true; return; }
+  card.hidden = false;
+  evOn = !!e.on;
+  document.getElementById('evDot').className = 'dot ' + (e.on ? e.state : '');
+  const st = document.getElementById('evState');
+  st.className = 'src-state' + (e.state === 'error' ? ' error' : '');
+  const label = e.on && e.state === 'offline' && e.detail ? 'on' : (EV_LABEL[e.state] || e.state);
+  st.textContent = label + (e.on && e.detail ? ' · ' + e.detail : '');
+  st.title = st.textContent;
+  const btn = document.getElementById('evToggle');
+  btn.textContent = e.on ? 'Turn off' : 'Turn on';
+  btn.className = e.on ? '' : 'primary';
+}
+async function refreshEvents() {
+  try {
+    const r = await fetch('/api/twitch-events', { cache: 'no-store' });
+    renderEvents(r.ok ? await r.json() : null);
+  } catch (e) {}
+}
+document.getElementById('evToggle').onclick = async () => {
+  try {
+    const r = await write('/api/twitch-events', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ on: !evOn }),
+    });
+    if (r.ok) renderEvents(await r.json());
+  } catch (e) {
+    errEl.textContent = 'The server isn’t answering';
+  }
+};
+
 // Don’t rely on the SSE push alone: every action fetches
 // the fresh list right away, plus a periodic refresh as a safety net.
 async function refresh() {
@@ -331,6 +383,7 @@ async function refresh() {
     renderUrls(s);
     document.getElementById('ver').textContent = s.version ? 'v' + s.version : '';
     connEl.style.visibility = 'hidden';
+    refreshEvents();
   } catch (e) {
     connEl.style.visibility = 'visible';
   }
