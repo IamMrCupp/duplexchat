@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.0](https://github.com/IamMrCupp/duplexchat/compare/v1.5.0...v1.6.0) (2026-12-08)
+
+
+### Features
+
+* **overlay:** event classes and an events filter on overlay and dock ([d4183fe](https://github.com/IamMrCupp/duplexchat/commit/d4183fe0c15ad7d1eeef4b2ad54e51af6e03a0cd))
+
 ## [1.5.0](https://github.com/IamMrCupp/duplexchat/compare/v1.4.0...v1.5.0) (2026-12-08)
 
 
