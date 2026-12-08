@@ -597,10 +597,14 @@ func (s *Sender) Callback(w http.ResponseWriter, r *http.Request) error {
 	if custom := or(snippet, "customUrl", ""); isHandle(jsjson.ToString(custom)) {
 		record.Set("handle", custom)
 	}
+	// Clear the old problem before the tokens land (see twitchsend's poll).
+	prev := s.session.Problem()
+	s.session.SetProblem("")
 	err = s.o.Store.Set(section, record)
 	if err == nil {
-		s.session.SetProblem("")
 		s.signinError = ""
+	} else {
+		s.session.SetProblem(prev)
 	}
 	s.mu.Unlock()
 	if err != nil {
