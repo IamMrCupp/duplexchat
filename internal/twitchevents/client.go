@@ -1,5 +1,6 @@
 // Package twitchevents shows Twitch events that IRC doesn't carry —
-// follows and channel-point redemptions on the signed-in user's own
+// follows and channel-point redemptions (custom and Twitch's built-in
+// rewards) on the signed-in user's own
 // channel — as system lines in the dock and on the overlay (#110). It reads
 // them from EventSub over a WebSocket:
 // https://dev.twitch.tv/docs/eventsub/handling-websocket-events/
@@ -190,9 +191,7 @@ func (c *Client) want() (w want) {
 	}()
 	var wanted []sub
 	for _, k := range c.Kinds() {
-		if s, ok := subByKind[k]; ok {
-			wanted = append(wanted, s)
-		}
+		wanted = append(wanted, subByKind[k]...)
 	}
 	if len(wanted) == 0 {
 		return want{state: "off", key: "off"}
@@ -213,12 +212,12 @@ func (c *Client) want() (w want) {
 		}
 	}
 	h, found := c.Handlers(login)
-	var kinds []string
+	var types []string
 	for _, s := range w.subs {
-		kinds = append(kinds, s.kind)
+		types = append(types, s.typ)
 	}
 	w.userID, w.login, w.h = userID, login, h
-	w.key = strings.Join([]string{userID, login, strings.Join(kinds, ","), boolKey(found)}, "|")
+	w.key = strings.Join([]string{userID, login, strings.Join(types, ","), boolKey(found)}, "|")
 	switch {
 	case !found:
 		w.state, w.detail = "offline", "add your own channel, twitch.tv/"+login+", as a source"
@@ -333,34 +332,57 @@ func (c *Client) waitForChange(ctx context.Context, key string, timer <-chan tim
 	}
 }
 
-// sub is one EventSub subscription type this version shows.
+// sub is one EventSub subscription type this version shows. A kind may
+// take more than one: redemptions are custom and built-in rewards.
 type sub struct {
-	kind, typ, version, scope, label string
-	moderator                        bool // the condition names the moderator too
+	kind, typ, version, scope string
+	label                     string // the kind, in the status line
+	part                      string // this type alone, when its kind has more than one
+	moderator                 bool   // the condition names the moderator too
 }
 
-// subs are the kinds this version can show, by config.json's names.
+// subs are the types this version can show, by config.json's kind names.
 // Hype trains come with #110 step 8; config.json may already list them.
 var subs = []sub{
 	{kind: app.KindFollow, typ: "channel.follow", version: "2", scope: "moderator:read:followers", label: "follows", moderator: true},
-	{kind: app.KindRedemption, typ: "channel.channel_points_custom_reward_redemption.add", version: "1", scope: "channel:read:redemptions", label: "redemptions"},
+	{kind: app.KindRedemption, typ: "channel.channel_points_custom_reward_redemption.add", version: "1", scope: "channel:read:redemptions", label: "redemptions", part: "custom rewards"},
+	{kind: app.KindRedemption, typ: "channel.channel_points_automatic_reward_redemption.add", version: "2", scope: "channel:read:redemptions", label: "redemptions", part: "built-in rewards"},
 }
 
-var subByKind, subByType = func() (map[string]sub, map[string]sub) {
-	k, t := map[string]sub{}, map[string]sub{}
+var subByKind, subByType = func() (map[string][]sub, map[string]sub) {
+	k, t := map[string][]sub{}, map[string]sub{}
 	for _, s := range subs {
-		k[s.kind], t[s.typ] = s, s
+		k[s.kind], t[s.typ] = append(k[s.kind], s), s
 	}
 	return k, t
 }()
 
-// offDetail is the live status's note: which kinds aren't showing, and why.
+// offDetail is the live status's note: which types aren't showing, and
+// why, keyed by type. A kind whose types are all off for the same reason
+// is named once.
 func offDetail(off map[string]string) string {
 	var parts []string
+	done := map[string]bool{}
 	for _, s := range subs {
-		if why, ok := off[s.kind]; ok {
-			parts = append(parts, s.label+": "+why)
+		why, ok := off[s.typ]
+		if !ok || done[s.kind] {
+			continue
 		}
+		label := s.label
+		if s.part != "" {
+			same := true
+			for _, o := range subByKind[s.kind] {
+				if w, ok := off[o.typ]; !ok || w != why {
+					same = false
+				}
+			}
+			if same {
+				done[s.kind] = true
+			} else {
+				label = s.part
+			}
+		}
+		parts = append(parts, label+": "+why)
 	}
 	return strings.Join(parts, "; ")
 }
