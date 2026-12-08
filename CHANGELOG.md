@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.5.0](https://github.com/IamMrCupp/duplexchat/compare/v1.4.0...v1.5.0) (2026-12-08)
+
+
+### Features
+
+* **twitchevents:** EventSub session with follows and channel-point redemptions ([1034f13](https://github.com/IamMrCupp/duplexchat/commit/1034f13bb3390723b5e37f54fafbfd619075d530))
+
+
+### Bug Fixes
+
+* **twitchevents:** finish renaming the socket context ([f174adc](https://github.com/IamMrCupp/duplexchat/commit/f174adcbe8fde30b05062e5110fafd71fd639d4d))
+* **twitchevents:** say goodbye with a close frame when a session is cancelled ([0b625e8](https://github.com/IamMrCupp/duplexchat/commit/0b625e8c9796eb78c6dac0384cb41d275f868c92))
+
 ## [1.4.0](https://github.com/IamMrCupp/duplexchat/compare/v1.3.0...v1.4.0) (2026-12-08)
 
 
