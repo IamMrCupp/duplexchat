@@ -92,19 +92,21 @@ func (s *Store) setAside() {
 }
 
 func (s *Store) read() *jsjson.Object {
-	raw, err := func() ([]byte, error) {
+	var raw []byte
+	err := retryBusy(func() error { // another copy may be renaming over it
 		st, err := os.Stat(s.file)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		// someone (an editor, a restore from backup) loosened it: tighten it first
 		if posix && st.Mode().Perm()&0o077 != 0 {
 			if err := os.Chmod(s.file, 0o600); err != nil {
-				return nil, err
+				return err
 			}
 		}
-		return os.ReadFile(s.file)
-	}()
+		raw, err = os.ReadFile(s.file)
+		return err
+	})
 	if err != nil {
 		if Code(err) == "ENOENT" {
 			s.readError = ""
@@ -185,5 +187,6 @@ func (s *Store) Set(section string, value *jsjson.Object) error {
 			return err
 		}
 	}
-	return os.Rename(tmp, s.file)
+	// another copy may be reading it
+	return retryBusy(func() error { return os.Rename(tmp, s.file) })
 }
