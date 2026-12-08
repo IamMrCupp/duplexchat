@@ -107,9 +107,13 @@
   <div id="state"></div>
 </form>
 <script src="/dock-logic.js"></script>
+<script src="/event-lines.js"></script>
 <script>
 'use strict';
 const L = window.DockLogic;
+// /dock?events=follow,redemption — only those event lines; ?events=none — none (event-lines.js)
+const EV = window.EventLines;
+const EVENTS = EV.filter(new URLSearchParams(location.search), 'dock');
 const LIMIT = 500;                 // lines kept for scrollback
 const LABEL = { twitch: 'Twitch', youtube: 'YouTube', both: 'Both' };
 const feed = document.getElementById('feed');
@@ -150,7 +154,8 @@ function fmtTime(ts) { const d = new Date(ts); return String(d.getHours()).padSt
 
 // ---------- feed ----------
 function buildLine(m) {
-  const div = el('div', 'line ' + (m.platform || '') + ' ' + (m.kind || 'chat'));
+  const ev = EV.className(m);
+  const div = el('div', 'line ' + (m.platform || '') + ' ' + (m.kind || 'chat') + (ev ? ' ' + ev : ''));
   div.dataset.id = m.id;
   div.dataset.src = m.source || '';
   div.dataset.platform = m.platform || '';
@@ -186,7 +191,7 @@ function atBottom() { return feed.scrollHeight - feed.scrollTop - feed.clientHei
 function toBottom() { feed.scrollTop = feed.scrollHeight; jump.hidden = true; }
 
 function add(m, quiet) {
-  if (!m || !m.id || byId.has(m.id)) return;
+  if (!m || !m.id || byId.has(m.id) || !EV.shows(EVENTS, m)) return;
   const stick = atBottom();
   emptyEl.hidden = true;
   const line = buildLine(m);

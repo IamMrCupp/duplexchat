@@ -11,6 +11,7 @@
 <div id="chat"></div>
 <script src="/overlay-options.js"></script>
 <script src="/viewer-bar.js"></script>
+<script src="/event-lines.js"></script>
 <script>
 'use strict';
 const q = new URLSearchParams(location.search);
@@ -20,6 +21,9 @@ const SHOW_TS = q.get('ts') === '1';
 const DIR_TOP = (q.get('dir') || '').toLowerCase() === 'top'; // ?dir=top — chat grows from the top down
 const SHOW_PLATFORM = q.get('platform') !== '0'; // ?platform=0 — hide the platform icons
 const SHOW_BADGES = q.get('badges') !== '0';     // ?badges=0 — hide the role badges
+// ?events=follow,redemption — only those event lines; ?events=none — none (event-lines.js)
+const EV = window.EventLines;
+const EVENTS = EV.filter(q, 'overlay');
 
 // ?size=22 — font size in px; ?font=Name — a font (installed, or a file from the fonts folder:
 // every *.ttf/otf/woff/woff2 there is registered as an @font-face,
@@ -124,7 +128,8 @@ function fmtTime(ts) {
 
 // --- building a message’s DOM (without adding it to the page) ---
 function buildMsg(m) {
-  const div = el('div', 'msg ' + (m.kind || 'chat') + (m.action ? ' action' : ''));
+  const ev = EV.className(m);
+  const div = el('div', 'msg ' + (m.kind || 'chat') + (m.action ? ' action' : '') + (ev ? ' ' + ev : ''));
 
   if (m.kind === 'system') {
     if (SHOW_PLATFORM && P_ICONS[m.platform]) div.appendChild(svgSpan(P_ICONS[m.platform]));
@@ -291,7 +296,7 @@ function pump() {
 }
 
 function enqueue(m) {
-  if (!m || !m.id || byId.has(m.id) || queue.some(x => x.id === m.id)) return;
+  if (!m || !m.id || byId.has(m.id) || queue.some(x => x.id === m.id) || !EV.shows(EVENTS, m)) return;
   queue.push(m);
   if (queue.length > 80) queue.splice(0, queue.length - 80);
   pump();
@@ -362,7 +367,7 @@ es.onmessage = e => {
       clearSource(null, true);
       renderViewers(d.viewers);   // before the history: it decides how much room the chat has
       for (const m of d.history || []) {
-        if (!byId.has(m.id)) place(m, true);
+        if (!byId.has(m.id) && EV.shows(EVENTS, m)) place(m, true);
       }
       break;
     case 'viewers': renderViewers(d.viewers); break;
