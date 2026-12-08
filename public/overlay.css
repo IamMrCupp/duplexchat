@@ -196,6 +196,13 @@ img.badge { border-radius: 3px; }
   font-size: 0.9em;
 }
 
+/* --- Twitch events: one class per kind, ev-<kind> ---
+   Follows and channel-point redemptions are system lines with an extra
+   class, so a theme can style one kind or hide it here. ?events= in the
+   overlay URL picks kinds without touching the CSS. For example:
+     .msg.ev-follow { color: #a970ff; }
+     .msg.ev-redemption { display: none; } */
+
 /* --- Super Chat / Super Sticker --- */
 .msg.super {
   border-left: 4px solid var(--sc-header, #ffb300);

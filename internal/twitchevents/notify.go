@@ -170,6 +170,7 @@ func (c *Client) flooded(w want, msgID string) bool {
 	f.n++
 	f.last = now
 	old := f.shown
+	// The pages read this prefix as a follow line (public/event-lines.js).
 	f.shown = "tw:es:follows:" + f.id + ":" + strconv.Itoa(f.n)
 	id, n := f.shown, f.n
 	c.mu.Unlock()

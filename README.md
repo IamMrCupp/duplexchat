@@ -237,6 +237,12 @@ Append them to the overlay URL, joined with `&`, for example
 | `viewerstyle=inside` | put the number inside the platform graphic (default: beside it) |
 | `viewersoffline=hide` | drop a platform's chip while it isn't live |
 | `viewersfmt=full` | never abbreviate — `12,345` instead of `12.3K` |
+| `events=follow,redemption` | show only these Twitch event lines; `events=none` hides them all. Chat, subs and raids always show. Default: every kind |
+
+**Twitch event lines** (follows and channel-point redemptions) are system lines
+with one extra class per kind — `ev-follow`, `ev-redemption` — on the overlay
+and the dock, so `overlay.css` can style or hide one kind. The dock takes the
+same `events=` filter: `/dock?events=redemption`.
 
 **Custom fonts**: drop a `.ttf` / `.otf` / `.woff` / `.woff2` into the `fonts`
 folder; the family name is the file name without the extension:
