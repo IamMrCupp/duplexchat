@@ -83,6 +83,19 @@ func TestFaviconICO(t *testing.T) {
 	}
 }
 
+// GET /healthz answers 200 with no token and no Origin: Castwright's
+// health check (#111) asks it every 10 s.
+func TestHealthz(t *testing.T) {
+	rec := httptest.NewRecorder()
+	New(Options{Pages: testPages}).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/healthz", nil))
+	if rec.Code != http.StatusOK || rec.Body.String() != `{"ok":true}`+"\n" && rec.Body.String() != `{"ok":true}` {
+		t.Fatalf("got %d %q", rec.Code, rec.Body.String())
+	}
+	if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
+		t.Errorf("Cache-Control = %q", cc)
+	}
+}
+
 func TestNotFound(t *testing.T) {
 	cases := []struct{ method, path string }{
 		{http.MethodGet, "/panel.html"},    // files are reachable only by their route

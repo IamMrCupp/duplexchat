@@ -312,3 +312,67 @@ func waitClients(t *testing.T, h *Hub, n int) {
 func padded(id string) Msg {
 	return Msg{ID: id, Source: "s", JSON: []byte(fmt.Sprintf(`{"id":%q,"pad":%q}`, id, strings.Repeat("x", 4096)))}
 }
+
+// A listener hears every frame after it subscribes, as plain JSON, and
+// isn't a page: no hello, no heartbeats, and Clients doesn't count it.
+func TestListen(t *testing.T) {
+	h, _ := newHub(t, Options{Heartbeat: 10 * time.Millisecond})
+	h.Publish(msg("before", "s1", "a"))
+	frames, gone, stop := h.Listen(16)
+	if h.Clients() != 0 {
+		t.Fatalf("clients = %d, want 0", h.Clients())
+	}
+	h.Publish(msg("m1", "s1", "a"))
+	h.Remove("m1")
+	h.RemoveAuthor("s1", "a")
+	h.ClearSource("s1")
+	h.ClearAll()
+	h.Viewers(NoViewers)
+	want := []string{
+		`{"type":"msg","id":"m1","author":{"key":"a"},"source":"s1"}`,
+		`{"type":"remove","id":"m1"}`,
+		`{"type":"removeAuthor","source":"s1","key":"a"}`,
+		`{"type":"clear","source":"s1"}`,
+		`{"type":"clear"}`,
+		`{"type":"viewers","viewers":{"twitch":{"state":"none","count":null,"note":""},"youtube":{"state":"none","count":null,"note":""}}}`,
+	}
+	for _, w := range want {
+		select {
+		case f := <-frames:
+			if string(f) != w {
+				t.Fatalf("got %s, want %s", f, w)
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatalf("no frame; wanted %s", w)
+		}
+	}
+	time.Sleep(50 * time.Millisecond) // heartbeats would arrive here
+	select {
+	case f := <-frames:
+		t.Fatalf("extra frame %s", f)
+	default:
+	}
+	stop()
+	stop() // twice is fine
+	select {
+	case <-gone:
+	default:
+		t.Fatal("gone not closed after stop")
+	}
+	h.Publish(msg("after", "s1", "a")) // nobody to block
+}
+
+// A listener that stops reading is dropped, and publishing never waits.
+func TestSlowListenerDropped(t *testing.T) {
+	h, _ := newHub(t, Options{})
+	_, gone, stop := h.Listen(4)
+	defer stop()
+	for i := 0; i < 10; i++ {
+		h.Publish(msg(fmt.Sprintf("m%d", i), "s", "k"))
+	}
+	select {
+	case <-gone:
+	case <-time.After(2 * time.Second):
+		t.Fatal("slow listener not dropped")
+	}
+}

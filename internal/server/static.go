@@ -139,6 +139,11 @@ func (s *Server) get(w http.ResponseWriter, r *http.Request) bool {
 	switch {
 	case p == "/favicon.ico":
 		w.WriteHeader(http.StatusNoContent)
+	case p == "/healthz":
+		// Castwright's health check (#111), and anything else's: answering
+		// at all is the news. Ungated, and it says nothing else.
+		w.Header().Set("Cache-Control", "no-store")
+		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 	case p == "/events" && s.opts.Events != nil:
 		s.opts.Events.ServeHTTP(w, r)
 	case p == "/api/state" && s.opts.State != nil:
