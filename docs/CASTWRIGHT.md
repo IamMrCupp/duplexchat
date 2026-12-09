@@ -17,6 +17,9 @@ release; an old one is dropped only in a later release.
 - Publishes chat to the engine: messages, moderator deletes, bans and
   timeouts, and clears. Only for the platforms the engine picked duplexchat
   for (`chat.twitch` and `chat.youtube`, both by default).
+- Publishes stream events and the YouTube viewer count when the engine makes
+  duplexchat that provider (below). By default it doesn't: the engine reads
+  Twitch EventSub and YouTube's official API itself.
 - Offers the overlay as a browser source (`plugin://duplexchat/overlay`) and
   the reply dock as a desk dock (`plugin://duplexchat/dock`). `/info` isn't
   offered — under Castwright the engine owns the title, category and tags.
@@ -25,6 +28,38 @@ release; an old one is dropped only in a later release.
 - Answers `GET /healthz`, which the engine checks every 10 s.
 - If the engine goes away, duplexchat carries on as the standalone app and
   reconnects — 1 s, doubling to 30 s. Its own pages never wait on the engine.
+
+## Events and viewer counts
+
+The engine picks one provider per slot (plugin API §10). For `events.twitch`,
+`events.youtube` and `viewers.youtube` the default is the engine. Set one to
+`duplexchat` and duplexchat publishes what its readers already see:
+
+| From | Castwright events |
+|---|---|
+| Twitch IRC `USERNOTICE` | `sub`, `resub` (with the tier and its rough price), `gift` for a gift of N subs plus a gifted `sub` for each recipient, `raid` with its viewers |
+| Twitch IRC `PRIVMSG` with `bits` | `cheer`, with its bits and message |
+| Twitch EventSub (if it's on in the panel) | `follow`, `redemption`, `hype_train` |
+| YouTube InnerTube | `super_chat`, `super_sticker`, `member`, `member_milestone` (with the level), `member_gift` (how many), a gifted `member` |
+
+- Each event keeps the platform's own id, so a redelivery after a reconnect
+  is dropped by the engine.
+- Super Chat amounts come from YouTube's display text (`$5.00`, `CA$2.79`,
+  `PLN 20.00`): YouTube's chat doesn't give a currency code. Text it can't
+  read leaves the amount out. `usd_cents` is set for US dollars and Twitch
+  subs and bits only.
+- A moderator's delete takes the event with it: a deleted Super Chat hides
+  that event, a deleted cheer or resub message drops its text. A ban hides
+  that user's events.
+- An event marked `test` isn't sent: the engine clears that flag on
+  publish and would count it as real.
+- With `viewers.youtube` set to `duplexchat`, the count goes to the
+  `viewers.youtube` data key, `null` while there's nothing to count. It's
+  polled while the engine wants it, with or without a page open. Which way
+  it's read (free, or the official API) is the panel's switch, as always.
+
+InnerTube is unofficial. It's the fallback for when the API quota is tight,
+not the default.
 
 ## Actions
 

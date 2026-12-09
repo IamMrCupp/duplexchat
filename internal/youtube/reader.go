@@ -615,6 +615,16 @@ func (r *Reader) emit(item any) {
 	fields, id := parseItem(item)
 	if fields != nil && r.remember(id) {
 		r.H.Message(fields)
+		if r.H.Event == nil {
+			return
+		}
+		now := time.Now
+		if r.Now != nil {
+			now = r.Now
+		}
+		if ev, ok := itemEvent(item, now()); ok {
+			r.H.Event(id, ev)
+		}
 	}
 }
 

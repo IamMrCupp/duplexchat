@@ -18,6 +18,12 @@ type Feed interface {
 	Listen(buffer int) (frames <-chan []byte, gone <-chan struct{}, stop func())
 }
 
+// viewerFeed is a feed that also says its last viewer counts, so a new
+// connection hears them without waiting for the next change.
+type viewerFeed interface {
+	CurrentViewers() any
+}
+
 // Options are what the adapter needs from duplexchat.
 type Options struct {
 	Settings
@@ -33,6 +39,10 @@ type Options struct {
 
 	Log func(string, any) // error.log; never given a token
 	Say func(string)      // a line on stdout
+
+	// WantCounts asks for fresh viewer counts now: the engine just made
+	// this copy a viewers provider (#112). May be nil.
+	WantCounts func()
 
 	// Shutdown stops duplexchat. Managed only: the engine asked it to stop,
 	// or the engine went away and didn't come back.
@@ -296,6 +306,7 @@ func (a *Adapter) hello(ctx context.Context, conn *ws.Conn) error {
 		a.mu.Lock()
 		a.granted, a.providing = set(res.Granted), set(res.Providing)
 		a.mu.Unlock()
+		a.countsWanted(false)
 		return nil
 	}
 }
@@ -327,6 +338,23 @@ func (a *Adapter) providingList() string {
 		out = "nothing duplexchat reads"
 	}
 	return out
+}
+
+// Counting says whether the engine wants viewer counts from this copy: it
+// holds a viewers slot. Counts are polled while it does, page or no page.
+func (a *Adapter) Counting() bool {
+	if a == nil {
+		return false
+	}
+	return a.may("data:write:own", "viewers.twitch") || a.may("data:write:own", "viewers.youtube")
+}
+
+// countsWanted asks for fresh counts when the adapter has just started
+// counting.
+func (a *Adapter) countsWanted(was bool) {
+	if !was && a.Counting() && a.opts.WantCounts != nil {
+		go a.opts.WantCounts()
+	}
 }
 
 // may says whether this connection holds scope and slot ("" for none).
@@ -399,9 +427,11 @@ func (a *Adapter) read(ctx context.Context, conn *ws.Conn) error {
 				Providing []string `json:"providing"`
 			}
 			if json.Unmarshal(f.Data, &d) == nil {
+				was := a.Counting()
 				a.mu.Lock()
 				a.providing = set(d.Providing)
 				a.mu.Unlock()
+				a.countsWanted(was)
 				a.opts.Say("Castwright: now providing " + a.providingList() + ".")
 			}
 		case f.Event == "plugin.action":
@@ -457,8 +487,16 @@ func (a *Adapter) runSafely(ctx context.Context, c actionCall) (result any, fail
 // lasts. A listener the hub dropped for falling behind listens again.
 func (a *Adapter) forward(ctx context.Context, conn *ws.Conn) {
 	chat := newChatMapper(a.opts.SourcePlatform)
+	events := newEventMapper(chat.platformOf)
 	for ctx.Err() == nil {
 		frames, gone, stop := a.opts.Feed.Listen(listenBuffer)
+		if vf, ok := a.opts.Feed.(viewerFeed); ok {
+			if v := vf.CurrentViewers(); v != nil {
+				if b, err := json.Marshal(map[string]any{"type": "viewers", "viewers": v}); err == nil {
+					a.publishEvents(ctx, conn, events, b)
+				}
+			}
+		}
 		func() {
 			defer stop()
 			for {
@@ -472,12 +510,26 @@ func (a *Adapter) forward(ctx context.Context, conn *ws.Conn) {
 					return
 				case raw := <-frames:
 					a.publish(ctx, conn, chat, raw)
+					a.publishEvents(ctx, conn, events, raw)
 				}
 			}
 		}()
 		select { // a hub that has stopped: don't spin
 		case <-ctx.Done():
 		case <-time.After(100 * time.Millisecond):
+		}
+	}
+}
+
+// publishEvents makes the calls a frame means for stream events and
+// counts, each only where this copy holds the scope and the slot.
+func (a *Adapter) publishEvents(ctx context.Context, conn *ws.Conn, events *eventMapper, raw []byte) {
+	for _, c := range events.mapFrame(raw) {
+		if !a.may(c.scope, c.slot) {
+			continue
+		}
+		if a.send(ctx, conn, c.method, c.params) == nil {
+			events.sent(c)
 		}
 	}
 }

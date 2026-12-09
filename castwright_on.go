@@ -27,6 +27,7 @@ type castwrightRun struct {
 	sourcePlatform func(id string) string
 	server         *server.Server // the dock's send and reply target (#113)
 	clear          func(platform string)
+	wantCounts     func() // fresh viewer counts, now
 	log            func(string, any)
 	stdout, stderr io.Writer
 	stop           func() // ends the run, as a signal does
@@ -34,18 +35,20 @@ type castwrightRun struct {
 
 // startCastwright starts the adapter if the engine started this copy or
 // --castwright asks for it. managed says whether the engine owns the
-// process, so a stop has to be quick.
-func startCastwright(ctx context.Context, r castwrightRun) (managed bool) {
+// process, so a stop has to be quick; counting, whether the engine wants
+// viewer counts from it (#112).
+func startCastwright(ctx context.Context, r castwrightRun) (managed bool, counting func() bool) {
+	off := func() bool { return false }
 	s, err := castwright.Resolve(r.getenv, r.flags)
 	if err != nil {
 		fmt.Fprintln(r.stderr, "Castwright mode is off:", err)
 		r.log("castwright", err)
-		return false
+		return false, off
 	}
 	if s.Mode == castwright.Off {
-		return false
+		return false, off
 	}
-	castwright.Start(ctx, castwright.Options{
+	a := castwright.Start(ctx, castwright.Options{
 		Settings:       s,
 		Version:        castwright.PluginVersion(version),
 		BaseURL:        fmt.Sprintf("http://127.0.0.1:%d", r.port),
@@ -55,8 +58,9 @@ func startCastwright(ctx context.Context, r castwrightRun) (managed bool) {
 		Log:            r.log,
 		Say:            func(line string) { fmt.Fprintln(r.stdout, "  "+line) },
 		Shutdown:       r.stop,
+		WantCounts:     r.wantCounts,
 	})
-	return s.Mode == castwright.Managed
+	return s.Mode == castwright.Managed, a.Counting
 }
 
 // controls are the dock's controls, for Castwright's actions.

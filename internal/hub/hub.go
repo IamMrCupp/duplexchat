@@ -157,6 +157,12 @@ func sse(payload []byte) []byte {
 // send queues a frame's JSON for every listener and, as SSE, for every
 // client, dropping any whose queue is full.
 func (h *Hub) send(payload []byte) {
+	h.sendListeners(payload)
+	h.sendClients(sse(payload))
+}
+
+// sendListeners queues a frame's JSON for every listener.
+func (h *Hub) sendListeners(payload []byte) {
 	for l := range h.listeners {
 		select {
 		case l.out <- payload:
@@ -164,7 +170,6 @@ func (h *Hub) send(payload []byte) {
 			h.unlisten(l)
 		}
 	}
-	h.sendClients(sse(payload))
 }
 
 // sendClients queues raw SSE bytes for every client.
@@ -275,6 +280,13 @@ func (h *Hub) Viewers(v any) {
 			Viewers any    `json:"viewers"`
 		}{"viewers", v}))
 	})
+}
+
+// Notify sends v to listeners only: never kept, never on a page. It's how
+// a reader's typed events reach the Castwright adapter without changing
+// what the overlay gets.
+func (h *Hub) Notify(v any) {
+	h.do(func() { h.sendListeners(frame(v)) })
 }
 
 // History returns a copy of the current history (for tests and /api/state).

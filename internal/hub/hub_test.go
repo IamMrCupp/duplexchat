@@ -376,3 +376,30 @@ func TestSlowListenerDropped(t *testing.T) {
 		t.Fatal("slow listener not dropped")
 	}
 }
+
+func TestNotifyReachesListenersOnly(t *testing.T) {
+	h, srv := newHub(t, Options{})
+	s := open(t, srv)
+	s.next()
+	s.next()
+	frames, _, stop := h.Listen(4)
+	defer stop()
+	h.Notify(map[string]string{"type": "event", "line": "l1"})
+	h.Publish(msg("m1", "s1", "a"))
+	for _, w := range []string{`{"line":"l1","type":"event"}`, `{"type":"msg","id":"m1","author":{"key":"a"},"source":"s1"}`} {
+		select {
+		case f := <-frames:
+			if string(f) != w {
+				t.Fatalf("listener got %s, want %s", f, w)
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatalf("no frame; wanted %s", w)
+		}
+	}
+	if f := s.next(); f["type"] != "msg" || f["id"] != "m1" {
+		t.Fatalf("page got %v first, want only the message", f)
+	}
+	if got := ids(h); got != "m1" {
+		t.Fatalf("history = %s, want m1 only", got)
+	}
+}

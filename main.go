@@ -91,7 +91,8 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 	// stop ends the run as a signal does: Castwright's plugin.shutdown uses it
 	ctx, stop := context.WithCancel(sigCtx)
 	defer stop()
-	var counts *viewers.Counts // set below; the feed's first page asks it
+	var counts *viewers.Counts                         // set below; the feed's first page asks it
+	castwrightCounting := func() bool { return false } // set once Castwright mode starts
 	feed := hub.New(hub.Options{OnFirstClient: func() {
 		// first page in: don't wait for the next tick
 		if counts != nil {
@@ -181,7 +182,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 				return viewers.FetchYouTube(ctx, viewers.FetchOptions{VideoID: s.VideoID, APIKey: s.APIKey, ClientVersion: s.ClientVersion, Origin: youtubeOrigin})
 			}),
 		Interval: interval,
-		Active:   func() bool { return feed.Clients() > 0 },
+		Active:   func() bool { return feed.Clients() > 0 || castwrightCounting() },
 		OnChange: func(c hub.ViewerCounts) { feed.Viewers(c) },
 	})
 
@@ -223,7 +224,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 	chats.Start()
 	// Castwright plugin mode (#111): off unless the engine started this copy
 	// or --castwright asks. It only reads the feed; nothing above knows it.
-	managed := startCastwright(ctx, castwrightRun{
+	managed, counting := startCastwright(ctx, castwrightRun{
 		flags: cw, getenv: getenv, port: actual, feed: feed, log: log.Write,
 		sourcePlatform: func(id string) string {
 			for _, e := range store.List() {
@@ -241,8 +242,10 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 			}
 			chats.ClearPlatform(platform)
 		},
-		stdout: stdout, stderr: stderr, stop: stop,
+		wantCounts: func() { counts.Refresh(ctx) },
+		stdout:     stdout, stderr: stderr, stop: stop,
 	})
+	castwrightCounting = counting
 	if events != nil {
 		go events.Run(ctx)
 	}

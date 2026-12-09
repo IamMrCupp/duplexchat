@@ -36,6 +36,19 @@ type Handlers struct {
 	Clear        func()
 	Status       func(state, detail string)
 	Meta         func(channel string)
+	// Event is a stream event the reader saw, typed, beside the chat line
+	// (line, its ID) that shows it. Pages never see it: only the hub's
+	// listeners do (the Castwright adapter). May be nil.
+	Event func(line string, ev Event)
+}
+
+// EventNote is the frame Handlers.Event sends to the hub's listeners.
+type EventNote struct {
+	Type     string `json:"type"` // "event"
+	Source   string `json:"source"`
+	Platform string `json:"platform"`
+	Line     string `json:"line"`
+	Event    Event  `json:"event"`
 }
 
 // Factory starts nothing; it builds a reader for a source. It returns the
@@ -257,6 +270,9 @@ func (a *App) handlers(id, platform string) Handlers {
 			if channel != "" && a.Store.SetChannel(id, channel) {
 				a.status()
 			}
+		},
+		Event: func(line string, ev Event) {
+			a.Hub.Notify(EventNote{Type: "event", Source: id, Platform: platform, Line: line, Event: ev})
 		},
 	}
 }
