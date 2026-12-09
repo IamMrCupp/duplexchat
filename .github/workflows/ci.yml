@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-11-arm]
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -24,7 +24,7 @@ jobs:
       - shell: bash
         run: |
           go test -c -o bin.test . && go vet ./... >/dev/null
-          (for i in 1 2 3; do go test -count=1 ./internal/... >/dev/null 2>&1; done) &
-          ./bin.test -test.v -test.count=60 -test.timeout 30m -test.run 'TestTwitchEventsFromTheBinary' 2>&1 | grep -vE "^=== RUN|^--- PASS" | tee out.txt
-          wait
+          (while [ ! -f stop ]; do go test -count=1 ./... >/dev/null 2>&1; done) &
+          ./bin.test -test.v -test.count=80 -test.timeout 30m -test.run 'TestTwitchEventsFromTheBinary' 2>&1 | grep -vE "^=== RUN|^--- PASS" | tee out.txt
+          touch stop; wait
           grep -c "^--- FAIL" out.txt || true
