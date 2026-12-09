@@ -337,7 +337,13 @@ func makeSender(t *testing.T, f *fakeTwitch, edit ...func(*Options)) *rig {
 // saved is the twitch section on disk, or nil.
 func (r *rig) saved(t *testing.T) map[string]any {
 	t.Helper()
+	// on Windows an open that lands while a copy renames over the file is
+	// refused for a moment (issue #131)
 	b, err := os.ReadFile(r.file)
+	for end := time.Now().Add(2 * time.Second); err != nil && !errors.Is(err, os.ErrNotExist) && time.Now().Before(end); {
+		time.Sleep(10 * time.Millisecond)
+		b, err = os.ReadFile(r.file)
+	}
 	if errors.Is(err, os.ErrNotExist) {
 		return nil
 	}
