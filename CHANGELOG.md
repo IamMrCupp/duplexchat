@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.2](https://github.com/castwright/duplexchat/compare/v1.11.1...v1.11.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* **youtube:** follow a channel's /live while reading, drop an ended broadcast within seconds ([ba219f2](https://github.com/castwright/duplexchat/commit/ba219f217b6168886d898af2c7d10ea1f237ca0b))
+
 ## [1.11.1](https://github.com/castwright/duplexchat/compare/v1.11.0...v1.11.1) (2026-12-09)
 
 
