@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"runtime"
 	"strconv"
 	"strings"
 	"syscall"
@@ -40,7 +41,7 @@ func Listen(host string, port, tries int, say func(string)) (net.Listener, int, 
 		if err == nil {
 			return l, l.Addr().(*net.TCPAddr).Port, nil
 		}
-		if !addrInUse(err) || tries <= 0 {
+		if !portTaken(err, runtime.GOOS) || tries <= 0 {
 			return nil, port, err
 		}
 		say(fmt.Sprintf("Port %d is busy — trying %d…", port, port+1))
@@ -49,19 +50,27 @@ func Listen(host string, port, tries int, say func(string)) (net.Listener, int, 
 	}
 }
 
-func addrInUse(err error) bool {
+// portTaken is whether a failed bind means "try the next port": the port is
+// in use, or, on Windows, it's in a range the system reserves (Hyper-V,
+// WinNAT), which refuses a bind with WSAEACCES rather than "in use" (#144).
+// Elsewhere EACCES means a privileged port, and the next one won't help.
+func portTaken(err error, goos string) bool {
 	var se *os.SyscallError
 	if errors.As(err, &se) {
 		var errno syscall.Errno
 		if errors.As(se.Err, &errno) {
-			return errno == syscall.EADDRINUSE || errno == wsaeaddrinuse
+			return errno == syscall.EADDRINUSE || errno == wsaeaddrinuse || goos == "windows" && errno == wsaeacces
 		}
 	}
 	return errors.Is(err, syscall.EADDRINUSE)
 }
 
-// wsaeaddrinuse is Windows' "address already in use".
-const wsaeaddrinuse = syscall.Errno(10048)
+// wsaeaddrinuse is Windows' "address already in use"; wsaeacces is its
+// "access forbidden", what a reserved port gives.
+const (
+	wsaeaddrinuse = syscall.Errno(10048)
+	wsaeacces     = syscall.Errno(10013)
+)
 
 // Interfaces lists this machine's addresses; a seam for tests.
 var Interfaces = net.InterfaceAddrs
