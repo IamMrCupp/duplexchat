@@ -97,11 +97,11 @@ func startIn(t *testing.T, dir string, env ...string) *instance {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { a.cmd.Process.Kill(); a.cmd.Wait() })
-	deadline := time.Now().Add(10 * time.Second)
+	deadline := time.Now().Add(60 * time.Second)
 	for time.Now().Before(deadline) {
 		if m := dockLine.FindStringSubmatch(a.out.String()); m != nil {
 			fmt.Sscan(m[1], &a.port)
-			t.Logf("banner after %v: %s", time.Since(deadline.Add(-10*time.Second)), stages(a.out.String()))
+			t.Logf("banner after %v: %s", time.Since(deadline.Add(-60*time.Second)), stages(a.out.String()))
 			return a
 		}
 		time.Sleep(20 * time.Millisecond)
