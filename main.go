@@ -45,6 +45,16 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 	t0 := time.Now()
 	stage := func(n string) { fmt.Fprintf(stderr, "STAGE %s %dms\n", n, time.Since(t0).Milliseconds()) }
 	stage("start")
+	bannerDone := make(chan struct{})
+	go func() {
+		select {
+		case <-bannerDone:
+		case <-time.After(5 * time.Second):
+			buf := make([]byte, 1<<20)
+			n := runtime.Stack(buf, true)
+			fmt.Fprintf(stderr, "STACKDUMP\n%s\nENDDUMP\n", buf[:n])
+		}
+	}()
 	flags := flag.NewFlagSet("duplexchat", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	showVersion := flags.Bool("version", false, "print the version and exit")
@@ -225,6 +235,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 	if !sendLock.Held {
 		notes = append(notes, sendLock.Reason)
 	}
+	close(bannerDone)
 	fmt.Fprint(stdout, server.Banner(actual, server.LANOrigins(cfg.Host, actual), notes))
 	chats.Start()
 	if events != nil {
