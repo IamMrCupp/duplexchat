@@ -311,6 +311,10 @@ Stream Deck key can call: reply, clear, reply target. When the engine picks it,
 it also supplies stream events and the YouTube viewer count. Everything on the
 OBS side keeps working the same.
 
+You need the engine first. Each [Castwright release](https://github.com/castwright/castwright/releases)
+has a `.deb` for Ubuntu and a macOS tarball; the engine's README covers
+[installing them](https://github.com/castwright/castwright#install).
+
 To install it, put the release archive's files (they include a
 `castwright-plugin.toml`) in `<config>/castwright/plugins/duplexchat/` —
 `~/.config` on Linux, `~/Library/Application Support` on macOS, `%APPDATA%` on
