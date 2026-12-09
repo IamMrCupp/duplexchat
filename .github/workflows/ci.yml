@@ -25,6 +25,6 @@ jobs:
         run: |
           go test -c -o bin.test . && go vet ./... >/dev/null
           (while [ ! -f stop ]; do go test -count=1 ./... >/dev/null 2>&1; done) &
-          ./bin.test -test.v -test.count=80 -test.timeout 30m -test.run 'TestTwitchEventsFromTheBinary' 2>&1 | grep -vE "^=== RUN|^--- PASS" | tee out.txt
+          ./bin.test -test.v -test.count=80 -test.timeout 30m -test.run 'TestTwitchEventsFromTheBinary' 2>&1 | grep -vE "^=== RUN|^--- PASS" | tee out.txt || true
           touch stop; wait
-          grep -c "^--- FAIL" out.txt || true
+          ! grep "^--- FAIL" out.txt
