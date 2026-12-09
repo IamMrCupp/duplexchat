@@ -11,9 +11,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/IamMrCupp/duplexchat/internal/jsjson"
-	"github.com/IamMrCupp/duplexchat/internal/oauth"
-	"github.com/IamMrCupp/duplexchat/internal/ws"
+	"github.com/castwright/duplexchat/internal/jsjson"
+	"github.com/castwright/duplexchat/internal/oauth"
+	"github.com/castwright/duplexchat/internal/ws"
 )
 
 var (

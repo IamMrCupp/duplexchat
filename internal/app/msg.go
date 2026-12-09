@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/IamMrCupp/duplexchat/internal/hub"
-	"github.com/IamMrCupp/duplexchat/internal/sources"
+	"github.com/castwright/duplexchat/internal/hub"
+	"github.com/castwright/duplexchat/internal/sources"
 )
 
 // Field is one key of a message, in order.

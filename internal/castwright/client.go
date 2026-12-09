@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/IamMrCupp/duplexchat/internal/ws"
+	"github.com/castwright/duplexchat/internal/ws"
 )
 
 // Feed is the hub, as the adapter reads it.

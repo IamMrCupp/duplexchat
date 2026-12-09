@@ -7,7 +7,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/IamMrCupp/duplexchat/internal/sources"
+	"github.com/castwright/duplexchat/internal/sources"
 )
 
 type fakePanel struct{ added []string }

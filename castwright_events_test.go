@@ -16,8 +16,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/IamMrCupp/duplexchat/internal/castwright/castwrighttest"
-	"github.com/IamMrCupp/duplexchat/internal/golden"
+	"github.com/castwright/duplexchat/internal/castwright/castwrighttest"
+	"github.com/castwright/duplexchat/internal/golden"
 )
 
 // superChatPoll is a live chat poll with one Super Chat in it.

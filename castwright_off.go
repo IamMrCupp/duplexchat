@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/IamMrCupp/duplexchat/internal/hub"
-	"github.com/IamMrCupp/duplexchat/internal/server"
+	"github.com/castwright/duplexchat/internal/hub"
+	"github.com/castwright/duplexchat/internal/server"
 )
 
 // castwrightBuilt says whether this build has Castwright plugin mode (#111).

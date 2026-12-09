@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/IamMrCupp/duplexchat/internal/golden"
-	"github.com/IamMrCupp/duplexchat/internal/sources"
+	"github.com/castwright/duplexchat/internal/golden"
+	"github.com/castwright/duplexchat/internal/sources"
 )
 
 var update = flag.Bool("update", false, "rewrite testdata/events from the code")

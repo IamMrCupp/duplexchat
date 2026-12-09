@@ -8,8 +8,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/IamMrCupp/duplexchat/internal/jsjson"
-	"github.com/IamMrCupp/duplexchat/internal/secrets"
+	"github.com/castwright/duplexchat/internal/jsjson"
+	"github.com/castwright/duplexchat/internal/secrets"
 )
 
 // RefreshMargin is how close to expiry an access token gets refreshed.

@@ -6,7 +6,7 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/IamMrCupp/duplexchat/internal/app"
+	"github.com/castwright/duplexchat/internal/app"
 )
 
 // TwitchEvents is the panel's Twitch events card (duplexchat only; multichat

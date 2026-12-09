@@ -3,8 +3,8 @@ package twitchevents
 import (
 	"testing"
 
-	"github.com/IamMrCupp/duplexchat/internal/config"
-	"github.com/IamMrCupp/duplexchat/internal/twitchsend"
+	"github.com/castwright/duplexchat/internal/config"
+	"github.com/castwright/duplexchat/internal/twitchsend"
 )
 
 // The sign-in asks for the scope each kind subscribes with: one table in

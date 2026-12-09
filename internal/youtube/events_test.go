@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/IamMrCupp/duplexchat/internal/app"
+	"github.com/castwright/duplexchat/internal/app"
 )
 
 // TestItemEvents runs recorded InnerTube actions through the reader and

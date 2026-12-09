@@ -21,9 +21,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/IamMrCupp/duplexchat/internal/app"
-	"github.com/IamMrCupp/duplexchat/internal/sources"
-	"github.com/IamMrCupp/duplexchat/internal/targets"
+	"github.com/castwright/duplexchat/internal/app"
+	"github.com/castwright/duplexchat/internal/sources"
+	"github.com/castwright/duplexchat/internal/targets"
 )
 
 // What the requests say they are (multichat's values).

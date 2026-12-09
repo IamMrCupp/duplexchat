@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/IamMrCupp/duplexchat/internal/app"
-	"github.com/IamMrCupp/duplexchat/internal/golden"
-	"github.com/IamMrCupp/duplexchat/internal/sources"
+	"github.com/castwright/duplexchat/internal/app"
+	"github.com/castwright/duplexchat/internal/golden"
+	"github.com/castwright/duplexchat/internal/sources"
 )
 
 // A whole reader against a fake YouTube: resolve, init, seed, poll — and

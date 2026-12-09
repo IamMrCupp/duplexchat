@@ -48,7 +48,7 @@ independent of the bench's. This is the setup to use when that machine streams b
 itself.
 
 1. **Download the archive for that machine** from
-   [Releases](https://github.com/IamMrCupp/duplexchat/releases) — it can be a
+   [Releases](https://github.com/castwright/duplexchat/releases) — it can be a
    different OS from the bench. Unpack it somewhere it can write: `config.json`,
    `fonts/` and `error.log` land next to the executable (or in `DUPLEXCHAT_DIR`).
 2. **Sources:** add the DJ streams' links in the panel. To start from the

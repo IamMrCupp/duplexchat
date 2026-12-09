@@ -20,8 +20,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/IamMrCupp/duplexchat/internal/twitchsend"
-	"github.com/IamMrCupp/duplexchat/internal/ws/wstest"
+	"github.com/castwright/duplexchat/internal/twitchsend"
+	"github.com/castwright/duplexchat/internal/ws/wstest"
 )
 
 func TestTwitchEventsFromTheBinary(t *testing.T) {

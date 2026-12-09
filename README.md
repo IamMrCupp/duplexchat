@@ -1,7 +1,7 @@
 # duplexchat
 
-[![License: MIT](https://img.shields.io/github/license/IamMrCupp/duplexchat)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/IamMrCupp/duplexchat)](https://github.com/IamMrCupp/duplexchat/releases)
+[![License: MIT](https://img.shields.io/github/license/castwright/duplexchat)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/castwright/duplexchat)](https://github.com/castwright/duplexchat/releases)
 [![Language: Go](https://img.shields.io/badge/language-Go-00ADD8?logo=go&logoColor=white)](https://go.dev/)
 
 Twitch and YouTube chat in one place for a streamer: a transparent overlay for
@@ -40,7 +40,7 @@ megarohas's copyright notice is kept in [LICENSE](LICENSE).
 ## Running
 
 Grab the archive for your machine from
-[Releases](https://github.com/IamMrCupp/duplexchat/releases), unpack it, and run
+[Releases](https://github.com/castwright/duplexchat/releases), unpack it, and run
 the executable. `config.json`, the `fonts` folder and `error.log` appear next to it.
 
 | System | Archive |
