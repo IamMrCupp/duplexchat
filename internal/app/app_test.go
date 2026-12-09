@@ -187,3 +187,39 @@ func TestClearPlatform(t *testing.T) {
 		t.Fatalf("history after clearing Twitch: %v", h)
 	}
 }
+
+// A YouTube chat that connects asks for the viewer count now (multichat
+// server.js at fc7bd97): once per move to live, and never for Twitch.
+func TestYouTubeLiveAsksForViewers(t *testing.T) {
+	ads := map[string]*fakeAdapter{}
+	factory := func(e sources.Entry, h Handlers) (Adapter, string, error) {
+		ad := &fakeAdapter{h: h}
+		ads[e.Platform] = ad
+		return ad, "", nil
+	}
+	a := newApp(t, map[string]Factory{"twitch": factory, "youtube": factory})
+	var asks int
+	a.YouTubeLive = func() { asks++ }
+	if _, err := a.AddSource("https://www.youtube.com/@examplechannel"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.AddSource("https://www.twitch.tv/examplechannel"); err != nil {
+		t.Fatal(err)
+	}
+	yt, tw := ads["youtube"].h, ads["twitch"].h
+	tw.Status("live", "")
+	yt.Status("connecting", "looking for the stream…")
+	if asks != 0 {
+		t.Fatalf("asked %d times before YouTube was live", asks)
+	}
+	yt.Status("live", "chat connected")
+	yt.Status("live", "chat connected") // already live: no second ask
+	if asks != 1 {
+		t.Fatalf("asked %d times, want 1", asks)
+	}
+	yt.Status("connecting", "the channel is on another broadcast, switching…")
+	yt.Status("live", "chat connected")
+	if asks != 2 {
+		t.Errorf("asked %d times after a switch, want 2", asks)
+	}
+}

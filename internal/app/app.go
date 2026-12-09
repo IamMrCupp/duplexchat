@@ -71,6 +71,11 @@ type App struct {
 	// status, so the Twitch events reader can look for its channel again.
 	// It must not block.
 	SourcesChanged func()
+	// YouTubeLive hears a YouTube source's chat connect, maybe to a
+	// broadcast that just started, so the viewer count is asked for now
+	// rather than at the next tick (multichat server.js at b9f26d7). It
+	// must not block. May be nil.
+	YouTubeLive func()
 
 	mu                sync.Mutex
 	adapters          map[string]Adapter
@@ -262,8 +267,12 @@ func (a *App) handlers(id, platform string) Handlers {
 		RemoveAuthor: func(key string) { a.Hub.RemoveAuthor(id, key) },
 		Clear:        func() { a.Hub.ClearSource(id) },
 		Status: func(state, detail string) {
+			prev, _ := a.Store.Get(id)
 			if a.Store.SetStatus(id, state, detail) {
 				a.status()
+			}
+			if platform == "youtube" && state == "live" && prev.State != "live" && a.YouTubeLive != nil {
+				a.YouTubeLive()
 			}
 		},
 		Meta: func(channel string) {

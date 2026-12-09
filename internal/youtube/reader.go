@@ -1,7 +1,8 @@
 // Package youtube reads YouTube live chat through InnerTube, the interface
 // the chat page itself uses — no API key, no quota (multichat
-// lib/youtube.js at 29a9d2c), ported step for step and checked against
-// goldens generated from that file (testdata/youtube).
+// lib/youtube.js at 29a9d2c, plus the /live follow-up fixes up to fc7bd97),
+// ported step for step and checked against goldens generated from that file
+// (testdata/youtube).
 package youtube
 
 import (
@@ -62,8 +63,8 @@ type Reader struct {
 	Continuation   string
 	ErrStreak      int
 	// upcoming is set while the chat being read belongs to a broadcast that
-	// hasn't started, found through a channel link; checkAt is when to look
-	// at the channel's /live link again.
+	// hasn't started; checkAt is when a reader started from a channel link
+	// looks at the channel's /live link again.
 	upcoming bool
 	checkAt  time.Time
 	seen     map[string]bool
@@ -260,8 +261,8 @@ func (r *Reader) resolve(ctx context.Context) (string, time.Duration) {
 			return r.resolveFailed(ctx, err)
 		}
 		if id == "" {
-			r.H.Status("offline", "the channel isn't live — checking once a minute")
-			return "resolve", 60 * time.Second
+			r.H.Status("offline", "the channel isn't live — checking every 15 s")
+			return "resolve", followUpcoming
 		}
 	}
 	r.mu.Lock()
@@ -387,8 +388,8 @@ func (r *Reader) initChat(ctx context.Context) (string, time.Duration) {
 	}
 	r.mu.Lock()
 	r.Continuation, r.ErrStreak = token, 0
-	r.upcoming = directVideoID(r.URL) == "" && notStarted(html)
-	r.checkAt = r.Now().Add(followEvery)
+	r.upcoming = notStarted(html)
+	r.checkAt = r.Now().Add(r.followAfter())
 	r.mu.Unlock()
 	r.H.Status("live", "chat connected")
 	go r.meta(ctx, videoID)
@@ -425,11 +426,24 @@ func encodeURIComponent(s string) string {
 	return e
 }
 
-// followEvery is how often a reader that came through a channel link and
-// found a broadcast that hasn't started looks at /live again. A scheduled
-// broadcast's chat is open before it starts, so without this the reader
-// would sit in it after the channel goes live on another broadcast.
-const followEvery = time.Minute
+// A reader started from a channel link looks at the channel's /live link
+// again while it reads (multichat 7ff7ba6, b9f26d7): every followEvery, and
+// every followUpcoming while the broadcast hasn't started. A scheduled
+// broadcast's chat is open before it starts, and a chat keeps answering
+// after its broadcast ends, so only /live says where the channel is now.
+// The channel's offline check runs every followUpcoming too.
+const (
+	followEvery    = 30 * time.Second
+	followUpcoming = 15 * time.Second
+)
+
+// followAfter is how long until the next look at /live. Called with mu held.
+func (r *Reader) followAfter() time.Duration {
+	if r.upcoming {
+		return followUpcoming
+	}
+	return followEvery
+}
 
 // notStarted says a watch page is a broadcast that hasn't started.
 func notStarted(html string) bool {
@@ -440,40 +454,50 @@ func notStarted(html string) bool {
 	return m != nil && m[1] == "LIVE_STREAM_OFFLINE"
 }
 
-// follow looks at /live again when the chat being read is a broadcast that
-// hasn't started. It says whether /live now points at another video, which
-// the reader then switches to.
-func (r *Reader) follow(ctx context.Context) bool {
+// follow looks at the channel's /live link when it's due. It returns the
+// step to go to instead of polling: initChat when /live points at another
+// video, resolve when it points at none (the broadcast is over), or "" to
+// keep reading this chat. A link to one video is never followed.
+func (r *Reader) follow(ctx context.Context) string {
+	if directVideoID(r.URL) != "" {
+		return ""
+	}
 	r.mu.Lock()
-	due := r.upcoming && !r.Now().Before(r.checkAt)
+	due := !r.Now().Before(r.checkAt)
 	current := r.VideoID
 	if due {
-		r.checkAt = r.Now().Add(followEvery)
+		r.checkAt = r.Now().Add(r.followAfter())
 	}
 	r.mu.Unlock()
 	if !due {
-		return false
+		return ""
 	}
 	id, page, err := r.liveVideo(ctx)
-	if err != nil || id == "" {
-		return false // keep reading this chat and look again later
+	if err != nil || ctx.Err() != nil {
+		return "" // keep reading this chat and look again later
 	}
-	if id == current {
+	switch id {
+	case current:
 		r.mu.Lock()
 		r.upcoming = notStarted(page)
 		r.mu.Unlock()
-		return false
+		return ""
+	case "":
+		r.mu.Lock()
+		r.VideoID, r.Continuation, r.upcoming = "", "", false
+		r.mu.Unlock()
+		return "resolve"
 	}
 	r.mu.Lock()
-	r.VideoID, r.upcoming = id, false
+	r.VideoID, r.Continuation, r.upcoming = id, "", false
 	r.mu.Unlock()
-	r.H.Status("connecting", "the channel went live on another broadcast, switching…")
-	return true
+	r.H.Status("connecting", "the channel is on another broadcast, switching…")
+	return "initChat"
 }
 
 func (r *Reader) poll(ctx context.Context) (string, time.Duration) {
-	if r.follow(ctx) {
-		return "initChat", 0
+	if next := r.follow(ctx); next != "" {
+		return next, 0
 	}
 	if ctx.Err() != nil {
 		return "", 0

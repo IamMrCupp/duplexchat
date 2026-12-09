@@ -15,11 +15,12 @@ import (
 )
 
 // fakeChannel is a channel whose /live link can be pointed at a scheduled
-// broadcast (UUUUUUUUUUU, chat open but not started) or a live one
-// (LLLLLLLLLLL).
+// broadcast (UUUUUUUUUUU, chat open but not started), a live one
+// (LLLLLLLLLLL), or nothing (the channel is offline).
 type fakeChannel struct {
 	mu       sync.Mutex
-	live     string // what /live points at
+	live     string // what /live points at; "" for nothing
+	down     bool   // /live drops the connection
 	started  bool   // whether UUUUUUUUUUU has started
 	liveHits int
 	srv      *httptest.Server
@@ -43,6 +44,15 @@ func newFakeChannel(t *testing.T) *fakeChannel {
 		switch {
 		case r.URL.Path == "/@example/live":
 			c.liveHits++
+			if c.down {
+				conn, _, _ := w.(http.Hijacker).Hijack()
+				conn.Close()
+				return
+			}
+			if c.live == "" {
+				w.Write([]byte(`<link rel="canonical" href="https://www.youtube.com/channel/UCfakefakefakefakefakefa">`))
+				return
+			}
 			page := string(watch)
 			if c.live == "UUUUUUUUUUU" && !c.started {
 				page = upcoming
@@ -90,8 +100,9 @@ func stepTo(t *testing.T, r *Reader, name, want string) {
 }
 
 // Started from a channel link while /live pointed at a scheduled broadcast,
-// the reader looks at /live again once a minute and moves to the broadcast
-// the channel actually went live on.
+// the reader looks at /live again every 15 s and moves to the broadcast the
+// channel actually went live on (multichat test/youtube-follow-live.test.js
+// at fc7bd97, case 1).
 func TestFollowsLiveOffAScheduledBroadcast(t *testing.T) {
 	c := newFakeChannel(t)
 	now := time.Unix(1_700_000_000, 0)
@@ -106,33 +117,40 @@ func TestFollowsLiveOffAScheduledBroadcast(t *testing.T) {
 	hits := c.hits()
 	stepTo(t, r, "poll", "poll")
 	if c.hits() != hits {
-		t.Fatal("looked at /live again before a minute had passed")
+		t.Fatal("looked at /live again before it was due")
 	}
 
 	c.set(func() { c.live = "LLLLLLLLLLL" })
-	now = now.Add(followEvery)
+	now = now.Add(followUpcoming)
 	stepTo(t, r, "poll", "initChat")
 	if r.VideoID != "LLLLLLLLLLL" {
 		t.Fatalf("video = %q, want the live broadcast", r.VideoID)
 	}
-	if last := status[len(status)-1]; last != "connecting:the channel went live on another broadcast, switching…" {
+	if last := status[len(status)-1]; last != "connecting:the channel is on another broadcast, switching…" {
 		t.Errorf("status = %q", last)
 	}
 	stepTo(t, r, "initChat", "poll")
 	if r.upcoming {
 		t.Error("the live broadcast is still marked as not started")
 	}
+	// live now: /live is looked at less often than while scheduled
 	hits = c.hits()
-	now = now.Add(10 * followEvery)
+	now = now.Add(followUpcoming)
 	stepTo(t, r, "poll", "poll")
 	if c.hits() != hits {
-		t.Error("kept looking at /live after reaching a live broadcast")
+		t.Error("looked at /live every 15 s on a live broadcast")
+	}
+	now = now.Add(followEvery - followUpcoming)
+	stepTo(t, r, "poll", "poll")
+	if c.hits() != hits+1 || r.VideoID != "LLLLLLLLLLL" {
+		t.Errorf("/live hits %d (want %d), video %q", c.hits(), hits+1, r.VideoID)
 	}
 }
 
-// When the scheduled broadcast itself goes live, the reader stays on it and
-// stops looking.
-func TestFollowStopsWhenTheScheduledBroadcastStarts(t *testing.T) {
+// When the scheduled broadcast itself goes live, the reader stays on its
+// chat, and looks at /live at the slower pace (case 2: same video keeps the
+// chat it has).
+func TestFollowStaysWhenTheScheduledBroadcastStarts(t *testing.T) {
 	c := newFakeChannel(t)
 	now := time.Unix(1_700_000_000, 0)
 	var status []string
@@ -140,20 +158,84 @@ func TestFollowStopsWhenTheScheduledBroadcastStarts(t *testing.T) {
 	stepTo(t, r, "resolve", "initChat")
 	stepTo(t, r, "initChat", "poll")
 
-	now = now.Add(followEvery)
+	now = now.Add(followUpcoming)
 	stepTo(t, r, "poll", "poll") // still scheduled: same video, keep looking
 	if !r.upcoming {
 		t.Fatal("stopped looking while the broadcast still hadn't started")
 	}
-	c.set(func() { c.started = true })
-	now = now.Add(followEvery)
+	c.set(func() { c.started = true; r.Continuation = "kept" })
+	now = now.Add(followUpcoming)
 	stepTo(t, r, "poll", "poll")
 	if r.VideoID != "UUUUUUUUUUU" || r.upcoming {
 		t.Fatalf("video %q upcoming %v", r.VideoID, r.upcoming)
 	}
+	if r.followAfter() != followEvery {
+		t.Errorf("looks at /live every %v on a started broadcast", r.followAfter())
+	}
 }
 
-// A link to one video means that video: the reader never swaps it.
+// When the broadcast ends, /live names no video though the old chat still
+// answers: the reader drops it, says the channel is offline, checks every
+// 15 s, and picks up the next broadcast (case 3).
+func TestFollowDropsAnEndedBroadcast(t *testing.T) {
+	c := newFakeChannel(t)
+	c.set(func() { c.live = "LLLLLLLLLLL" })
+	now := time.Unix(1_700_000_000, 0)
+	var status []string
+	r := followReader(c, "https://www.youtube.com/@example", &now, &status)
+	stepTo(t, r, "resolve", "initChat")
+	stepTo(t, r, "initChat", "poll")
+	if want := now.Add(followEvery); !r.checkAt.Equal(want) {
+		t.Fatalf("a live broadcast is looked at again at %v, want %v", r.checkAt, want)
+	}
+
+	c.set(func() { c.live = "" })
+	now = now.Add(followEvery)
+	stepTo(t, r, "poll", "resolve")
+	if r.VideoID != "" || r.Continuation != "" {
+		t.Fatalf("video %q continuation %q kept after the broadcast ended", r.VideoID, r.Continuation)
+	}
+	next, after := r.Step(context.Background(), "resolve")
+	if next != "resolve" || after != followUpcoming {
+		t.Fatalf("resolve → %q after %v, want resolve after %v", next, after, followUpcoming)
+	}
+	if last := status[len(status)-1]; last != "offline:the channel isn't live — checking every 15 s" {
+		t.Errorf("status = %q", last)
+	}
+
+	c.set(func() { c.live = "LLLLLLLLLLL" })
+	stepTo(t, r, "resolve", "initChat")
+	stepTo(t, r, "initChat", "poll")
+	if last := status[len(status)-1]; last != "live:chat connected" || r.VideoID != "LLLLLLLLLLL" {
+		t.Errorf("status %q, video %q", last, r.VideoID)
+	}
+}
+
+// A failed look at /live keeps the chat and tries again at the next turn.
+func TestFollowKeepsTheChatWhenLiveFails(t *testing.T) {
+	c := newFakeChannel(t)
+	c.set(func() { c.live = "LLLLLLLLLLL" })
+	now := time.Unix(1_700_000_000, 0)
+	var status []string
+	r := followReader(c, "https://www.youtube.com/@example", &now, &status)
+	stepTo(t, r, "resolve", "initChat")
+	stepTo(t, r, "initChat", "poll")
+	c.set(func() { c.down = true })
+	now = now.Add(followEvery)
+	hits := c.hits()
+	stepTo(t, r, "poll", "poll")
+	// the transport may retry a dropped GET, so at least one look
+	if c.hits() <= hits || r.VideoID != "LLLLLLLLLLL" || r.Continuation == "" {
+		t.Fatalf("/live hits %d, video %q, continuation %q", c.hits()-hits, r.VideoID, r.Continuation)
+	}
+	hits = c.hits()
+	stepTo(t, r, "poll", "poll") // not due again yet
+	if c.hits() != hits {
+		t.Error("looked at /live again straight after a failure")
+	}
+}
+
+// A link to one video means that video: the reader never swaps it (case 4).
 func TestVideoLinkIsNeverFollowed(t *testing.T) {
 	c := newFakeChannel(t)
 	c.set(func() { c.live = "LLLLLLLLLLL" })
@@ -162,9 +244,6 @@ func TestVideoLinkIsNeverFollowed(t *testing.T) {
 	r := followReader(c, "https://www.youtube.com/watch?v=UUUUUUUUUUU", &now, &status)
 	stepTo(t, r, "resolve", "initChat")
 	stepTo(t, r, "initChat", "poll")
-	if r.upcoming {
-		t.Fatal("a video link is marked to follow")
-	}
 	now = now.Add(10 * followEvery)
 	stepTo(t, r, "poll", "poll")
 	if c.hits() != 0 || r.VideoID != "UUUUUUUUUUU" {

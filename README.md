@@ -115,8 +115,10 @@ the files that multichat doesn't understand.
    - Twitch: `twitch.tv/channel` (popout chat and mobile links work too)
    - YouTube: `youtube.com/watch?v=…`, `youtube.com/live/…`, `youtu.be/…`
      or just `youtube.com/@channel/live` — in that case you can add the link
-     **before the stream starts**: the tool checks the channel once a minute and
-     hooks in automatically when the stream goes live.
+     **before the stream starts**: the tool checks the channel every 15 seconds
+     and hooks in automatically when the stream goes live. It keeps checking
+     while the stream runs, so when the stream ends and a new one starts, it
+     moves to the new chat on its own.
 2. In OBS, add a "Browser" source with the overlay address (size ~450×700).
    The dock and the info panel go in as custom browser docks — all three in
    [docs/OBS-SETUP.md](docs/OBS-SETUP.md).
@@ -318,12 +320,6 @@ Behaviour is meant to be identical — that's the point of the port. What isn't:
   BTTV, then FFZ, then 7TV, so 7TV wins. In multichat whichever service answered
   last won, which could change between restarts.
 - **Clear chat on the dock.** multichat only had it on the panel.
-- **A channel link follows the channel off a scheduled broadcast.** A
-  scheduled broadcast's chat is open before it starts, so if the channel's
-  `/live` link pointed at one when the reader started, multichat stayed in that
-  empty chat even after the channel went live on another broadcast. duplexchat
-  looks at `/live` again once a minute while the chat it's reading hasn't
-  started, and moves over. A link to one video still means that video.
 - **Twitch events.** Follows, channel-point redemptions and hype trains on
   your own channel show as lines in the chat, read from Twitch's EventSub, and
   polls, predictions, shoutouts, charity donations and ad breaks too if you

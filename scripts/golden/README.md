@@ -1,6 +1,6 @@
 # Golden fixtures
 
-duplexchat is an exact port of multichat at `29a9d2c`. Most of what it ports was never tested in multichat: IRC parsing, InnerTube parsing, and the exact bytes `config.json` is written with. These scripts run multichat's own code on fixed inputs and save what it produced. The Go tests compare against those files.
+duplexchat is an exact port of multichat at `29a9d2c`, plus the YouTube fixes ported since (#129), so the goldens now come from `fc7bd97`. Most of what it ports was never tested in multichat: IRC parsing, InnerTube parsing, and the exact bytes `config.json` is written with. These scripts run multichat's own code on fixed inputs and save what it produced. The Go tests compare against those files.
 
 ## Regenerate
 
@@ -8,7 +8,7 @@ duplexchat is an exact port of multichat at `29a9d2c`. Most of what it ports was
 node scripts/golden/all.js
 ```
 
-The scripts read multichat's modules straight from git at commit `29a9d2c`, so the checkout's working tree doesn't matter. They look for a clone at `~/Code/megarohas_multichat`; set `MULTICHAT_SRC` to use another. If that commit isn't there, they stop.
+The scripts read multichat's modules straight from git at commit `fc7bd97` (`COMMIT` in `source.js`; between `29a9d2c` and it only `lib/youtube.js` and one hook in `server.js` changed), so the checkout's working tree doesn't matter. They look for a clone at `~/Code/megarohas_multichat`; set `MULTICHAT_SRC` to use another. If that commit isn't there, they stop.
 
 Node is needed only here. It isn't used at runtime or in CI.
 

@@ -1,7 +1,7 @@
 package main
 
 // docs/TEST-MAP.md maps every test in multichat's suite to its port (#18).
-// This keeps the map honest: all 170 cases are there, numbered in order per
+// This keeps the map honest: all 174 cases are there, numbered in order per
 // file, and every test it names still exists. Rename a test and this fails
 // until the map follows.
 
@@ -103,7 +103,7 @@ func TestTestMap(t *testing.T) {
 		}
 	}
 	closeSection()
-	if files != 15 || total != 170 {
-		t.Errorf("%d files and %d cases, want multichat's 15 and 170", files, total)
+	if files != 16 || total != 174 {
+		t.Errorf("%d files and %d cases, want multichat's 16 and 174", files, total)
 	}
 }

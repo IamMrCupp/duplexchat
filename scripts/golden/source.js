@@ -7,7 +7,7 @@ const Module = require('module');
 const path = require('path');
 const os = require('os');
 
-const COMMIT = '29a9d2c';
+const COMMIT = 'fc7bd97';
 const SRC = process.env.MULTICHAT_SRC || path.join(os.homedir(), 'Code', 'megarohas_multichat');
 
 function show(rel) {

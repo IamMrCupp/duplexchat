@@ -1,10 +1,10 @@
 # Test map
 
-Every test case in multichat's suite at `29a9d2c` (`test/*.test.js`), and the test in duplexchat that ports it. **170 of 170.**
+Every test case in multichat's suite at `29a9d2c` (`test/*.test.js`), plus the upstream YouTube cases ported since (`youtube-follow-live.test.js` at `fc7bd97`, #129), and the test in duplexchat that ports it. **174 of 174.**
 
 - The Go tests run with `go test ./...`. The 4 browser-logic files (`dock-logic`, `info-logic`, `overlay-options`, `viewer-bar`) are copied verbatim into `test/` and run with `node --test`, as in multichat.
 - Names match the source's where they can, so a case can be found from either side. Where one source case is spread over several Go tests, or a golden table generated from multichat's own code covers it, every place is listed.
-- `TestTestMap` checks this file: 170 rows, numbered in order per file, and every Go test or JS file it names exists. A renamed test fails it.
+- `TestTestMap` checks this file: 174 rows, numbered in order per file, and every Go test or JS file it names exists. A renamed test fails it.
 
 ## gate.test.js (9)
 
@@ -113,6 +113,17 @@ Every test case in multichat's suite at `29a9d2c` (`test/*.test.js`), and the te
 | 1 | owner channel: videoDetails.channelId, past a long title and keywords | `internal/youtube/owner_test.go:TestOwnerChannelPastALongTitleAndKeywords`<br>`internal/youtube/golden_test.go:TestHelperGoldens` |
 | 2 | owner channel: not some other channel mentioned earlier or later on the page | `internal/youtube/owner_test.go:TestOwnerChannelNotSomeOtherChannelMentionedEarlierOrLater`<br>`internal/youtube/golden_test.go:TestHelperGoldens` |
 | 3 | owner channel: a page that does not say is null, not a guess | `internal/youtube/owner_test.go:TestOwnerChannelAPageThatDoesNotSayIsEmptyNotAGuess`<br>`internal/youtube/golden_test.go:TestHelperGoldens` |
+
+## youtube-follow-live.test.js (4)
+
+Added upstream after `29a9d2c` (multichat 7ff7ba6, b9f26d7); ported for #129.
+
+| # | multichat | duplexchat |
+|---|---|---|
+| 1 | follow /live: switches from a scheduled broadcast to the one that went live | `internal/youtube/follow_test.go:TestFollowsLiveOffAScheduledBroadcast` |
+| 2 | follow /live: same video on recheck keeps the chat it has | `internal/youtube/follow_test.go:TestFollowStaysWhenTheScheduledBroadcastStarts` |
+| 3 | follow /live: a broadcast that ended is dropped, and the next one is picked up | `internal/youtube/follow_test.go:TestFollowDropsAnEndedBroadcast` |
+| 4 | direct video link: never asks /live, even when the video is scheduled | `internal/youtube/follow_test.go:TestVideoLinkIsNeverFollowed` |
 
 ## youtube-send.test.js (35)
 
