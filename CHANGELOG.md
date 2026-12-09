@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.0](https://github.com/IamMrCupp/duplexchat/compare/v1.8.0...v1.9.0) (2026-12-09)
+
+
+### Features
+
+* **castwright:** Castwright plugin mode — hello, chat publish, health and shutdown ([008c1be](https://github.com/IamMrCupp/duplexchat/commit/008c1bee5e7ed0af2bb56d55070b593906c3dfb8))
+
 ## [1.8.0](https://github.com/IamMrCupp/duplexchat/compare/v1.7.0...v1.8.0) (2026-12-09)
 
 
