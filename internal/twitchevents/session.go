@@ -165,9 +165,10 @@ func (c *Client) session(ctx context.Context, w want) (out outcome) {
 		}
 		timer.Reset(keepalive)
 	}
+	// off and live are by subscription type: one kind may have two
 	off := map[string]string{}
 	for _, s := range w.missing {
-		off[s.kind] = "needs permission on /setup"
+		off[s.typ] = "needs permission on /setup"
 	}
 	live := map[string]bool{}
 	good := false
@@ -239,11 +240,11 @@ func (c *Client) session(ctx context.Context, w want) (out outcome) {
 			}
 		case "revocation":
 			s, ok := subByType[env.Payload.Subscription.Type]
-			if !ok || !live[s.kind] {
+			if !ok || !live[s.typ] {
 				continue
 			}
-			delete(live, s.kind)
-			off[s.kind] = revokedDetail(env.Payload.Subscription.Status)
+			delete(live, s.typ)
+			off[s.typ] = revokedDetail(env.Payload.Subscription.Status)
 			if env.Payload.Subscription.Status == "version_removed" {
 				c.logf("Twitch withdrew " + s.typ + " v" + s.version + "; duplexchat needs an update")
 			}
@@ -308,16 +309,16 @@ func (c *Client) subscribe(ctx context.Context, w want, sessionID string, live m
 		case err != nil:
 			return outcome{err: err}, true
 		case r.Status == http.StatusAccepted || r.Status == http.StatusConflict:
-			live[s.kind] = true
-			delete(off, s.kind)
+			live[s.typ] = true
+			delete(off, s.typ)
 		case r.Status == http.StatusUnauthorized || r.Status == http.StatusForbidden:
-			off[s.kind] = "needs permission on /setup"
+			off[s.typ] = "needs permission on /setup"
 		case r.Status == http.StatusTooManyRequests || r.Status >= 500:
 			return outcome{err: fmt.Errorf("Twitch answered %d", r.Status)}, true
 		default:
 			msg := jsjson.ToString(get(r, "message"))
 			c.logf(fmt.Sprintf("subscribing to %s: %d %s", s.typ, r.Status, msg))
-			off[s.kind] = fmt.Sprintf("Twitch refused it (%d)", r.Status)
+			off[s.typ] = fmt.Sprintf("Twitch refused it (%d)", r.Status)
 		}
 	}
 	if len(live) == 0 {

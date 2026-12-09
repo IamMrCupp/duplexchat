@@ -3,7 +3,9 @@ package twitchevents
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/IamMrCupp/duplexchat/internal/app"
@@ -45,14 +47,18 @@ func (c *Client) handle(w want, data []byte, live map[string]bool) {
 		typ = env.Payload.Subscription.Type
 	}
 	s, ok := subByType[typ]
-	if !ok || !live[s.kind] {
+	if !ok || !live[s.typ] {
 		return
 	}
-	switch s.kind {
-	case app.KindFollow:
+	switch s.typ {
+	case "channel.follow":
 		c.follow(w, id, env.Payload.Event)
-	case app.KindRedemption:
+	case "channel.channel_points_custom_reward_redemption.add":
 		c.redemption(w, id, env.Payload.Event)
+	case "channel.channel_points_automatic_reward_redemption.add":
+		c.builtinRedemption(w, id, env.Payload.Event)
+	case "channel.hype_train.begin", "channel.hype_train.end":
+		c.hypeTrain(w, id, s.typ == "channel.hype_train.end", env.Payload.Event)
 	}
 }
 
@@ -213,4 +219,105 @@ func (c *Client) redemption(w want, id string, raw json.RawMessage) {
 	c.publish(w, "tw:es:"+id, a, fmt.Sprintf("%s redeemed %s (%d)", a.Name, e.Reward.Title, e.Reward.Cost), app.Event{
 		PlatformID: id, At: c.at(e.RedeemedAt), Platform: "twitch", Kind: app.KindRedemption, User: e.user(),
 	})
+}
+
+// builtinRewards are Twitch's names for its built-in rewards, as the
+// channel's reward list shows them.
+var builtinRewards = map[string]string{
+	"single_message_bypass_sub_mode":   "Send a Message in Sub-Only Mode",
+	"send_highlighted_message":         "Highlight My Message",
+	"random_sub_emote_unlock":          "Unlock a Random Sub Emote",
+	"chosen_sub_emote_unlock":          "Choose an Emote to Unlock",
+	"chosen_modified_sub_emote_unlock": "Modify a Single Emote",
+}
+
+// builtinName is a built-in reward's name. A type Twitch adds later reads
+// as its words: "gigantify_an_emote" → "Gigantify An Emote".
+func builtinName(typ string) string {
+	if n, ok := builtinRewards[typ]; ok {
+		return n
+	}
+	words := strings.Fields(strings.ReplaceAll(typ, "_", " "))
+	if len(words) == 0 {
+		return "a built-in reward"
+	}
+	for i, w := range words {
+		words[i] = strings.ToUpper(w[:1]) + w[1:]
+	}
+	return strings.Join(words, " ")
+}
+
+// builtinRedemption is channel.channel_points_automatic_reward_redemption.add
+// v2: Twitch's built-in rewards. Like a custom reward's line, it names the
+// reward only. On the two kinds that carry a message, IRC already shows
+// that message as a chat line.
+func (c *Client) builtinRedemption(w want, id string, raw json.RawMessage) {
+	var e struct {
+		eventUser
+		RedeemedAt string `json:"redeemed_at"`
+		Reward     struct {
+			Type          string `json:"type"`
+			ChannelPoints int64  `json:"channel_points"`
+		} `json:"reward"`
+	}
+	if err := json.Unmarshal(raw, &e); err != nil {
+		c.logf("built-in redemption event: " + err.Error())
+		return
+	}
+	a := e.author()
+	c.publish(w, "tw:es:"+id, a, fmt.Sprintf("%s redeemed %s (%d)", a.Name, builtinName(e.Reward.Type), e.Reward.ChannelPoints), app.Event{
+		PlatformID: id, At: c.at(e.RedeemedAt), Platform: "twitch", Kind: app.KindRedemption, User: e.user(),
+	})
+}
+
+// hypeTrain is channel.hype_train.begin and .end v2: one line when a train
+// starts and one when it ends. Progress isn't shown (it fires on every
+// contribution), nor are the top contributors. Begin and end of one train
+// share its id but not their message ids, so both show.
+func (c *Client) hypeTrain(w want, id string, ended bool, raw json.RawMessage) {
+	var e struct {
+		Type      string `json:"type"`
+		Shared    bool   `json:"is_shared_train"`
+		Level     int64  `json:"level"`
+		Total     int64  `json:"total"`
+		Goal      int64  `json:"goal"`
+		StartedAt string `json:"started_at"`
+		EndedAt   string `json:"ended_at"`
+	}
+	if err := json.Unmarshal(raw, &e); err != nil {
+		c.logf("hype train event: " + err.Error())
+		return
+	}
+	level := uint32(min(max(e.Level, 0), math.MaxUint32))
+	amount := app.HypeTrainAmount{Level: level, Total: uint64(max(e.Total, 0)), Ended: ended}
+	name := trainName(e.Type, e.Shared)
+	text := fmt.Sprintf("%s level %d!", name, level)
+	at := e.StartedAt
+	if ended {
+		text = fmt.Sprintf("%s ended at level %d!", name, level)
+		at = e.EndedAt
+	} else if e.Goal > 0 {
+		g := uint64(e.Goal)
+		amount.Goal = &g
+	}
+	c.publish(w, "tw:es:"+id, app.Author{Name: "Hype Train", Roles: []string{}}, text, app.Event{
+		PlatformID: id, At: c.at(at), Platform: "twitch", Kind: app.KindHypeTrain, Amount: amount,
+	})
+}
+
+// trainName is what the line calls the train. v2's type is regular,
+// golden_kappa, treasure or mythic, and a train may be shared between
+// channels. Mythic and unknown types read as a plain Hype Train.
+func trainName(typ string, shared bool) string {
+	name := "Hype Train"
+	switch typ {
+	case "golden_kappa":
+		name = "Golden Kappa Train"
+	case "treasure":
+		name = "Treasure Train"
+	}
+	if shared {
+		name = "Shared " + name
+	}
+	return name
 }

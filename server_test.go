@@ -217,6 +217,8 @@ func TestViewersAndOverlayFiles(t *testing.T) {
 		"/dock-logic.js":      {"DockLogic"},
 		"/info":               {`id="form"`, "/info-logic.js"},
 		"/info-logic.js":      {"InfoLogic"},
+		"/setup":              {"/setup-logic.js", "SetupLogic.twitchPermissions"},
+		"/setup-logic.js":     {"SetupLogic"},
 	}
 	for path, wants := range checks {
 		code, hdr, body := a.get(t, path, "")

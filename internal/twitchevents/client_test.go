@@ -136,7 +136,7 @@ type setup struct {
 
 func newSetup(t *testing.T, url string) *setup {
 	s := &setup{tok: &fakeToken{signedIn: true, scopes: allScopes()}, helix: newHelix(t), rec: &rec{}, done: make(chan struct{})}
-	s.kinds.Store([]string{"follow", "redemption", "hype_train"})
+	s.kinds.Store([]string{"follow", "redemption"}) // hype trains: see hypeSetup
 	s.source.Store(true)
 	s.now.Store(time.Date(2026, 12, 6, 20, 0, 0, 0, time.UTC).UnixMilli())
 	s.c = &Client{
@@ -218,6 +218,12 @@ func redemption(id string) string {
 	return notification(id, "channel.channel_points_custom_reward_redemption.add", ts, `{"id":"r","user_id":"77","user_login":"viewer","user_name":"Viewer","user_input":"hello","status":"unfulfilled","reward":{"id":"x","title":"Hydrate","cost":500,"prompt":"drink"},"redeemed_at":"2026-12-06T19:59:58Z"}`)
 }
 
+// builtin is an automatic reward redemption, shaped like the v2 example in
+// Twitch's EventSub reference.
+func builtin(id, rewardType, message string) string {
+	return notification(id, "channel.channel_points_automatic_reward_redemption.add", ts, `{"broadcaster_user_id":"123","broadcaster_user_name":"Me","broadcaster_user_login":"me","user_id":"77","user_name":"Viewer","user_login":"viewer","id":"b","reward":{"type":"`+rewardType+`","channel_points":100,"emote":null},"message":`+message+`,"redeemed_at":"2026-12-06T19:59:57Z"}`)
+}
+
 func reconnectMsg(url string) string {
 	return fmt.Sprintf(`{"metadata":{"message_id":"rc","message_type":"session_reconnect","message_timestamp":%q},"payload":{"session":{"id":"s1","status":"reconnecting","keepalive_timeout_seconds":null,"reconnect_url":%q}}}`, ts, url)
 }
@@ -266,12 +272,15 @@ func TestSubscribesAndShows(t *testing.T) {
 	conn := srv.next(t)
 	conn.WriteText(welcome("s1", 30))
 	eventually(t, "live", func() bool { return s.rec.lastStatus() == "live:" })
-	if got := strings.Join(s.helix.types(), " "); got != "channel.follow@s1 channel.channel_points_custom_reward_redemption.add@s1" {
+	if got := strings.Join(s.helix.types(), " "); got != "channel.follow@s1 channel.channel_points_custom_reward_redemption.add@s1 channel.channel_points_automatic_reward_redemption.add@s1" {
 		t.Fatalf("subscriptions = %s", got)
 	}
 	s.helix.mu.Lock()
-	f, r := s.helix.calls[0], s.helix.calls[1]
+	f, r, b := s.helix.calls[0], s.helix.calls[1], s.helix.calls[2]
 	s.helix.mu.Unlock()
+	if fmt.Sprintf("%v %v %v", b["version"], b["condition"], b["transport"]) != "2 map[broadcaster_user_id:123] map[method:websocket session_id:s1]" {
+		t.Errorf("built-in redemption request = %v", b)
+	}
 	if fmt.Sprintf("%v %v %v", f["version"], f["condition"], f["_auth"]) != "2 map[broadcaster_user_id:123 moderator_user_id:123] Bearer tok cid POST /helix/eventsub/subscriptions" {
 		t.Errorf("follow request = %v", f)
 	}
@@ -315,6 +324,57 @@ func TestDuplicateAndStaleDropped(t *testing.T) {
 	l := s.rec.get(&s.rec.lines)
 	if len(l) != 2 || !strings.Contains(l[0], `"tw:es:r1"`) || !strings.Contains(l[1], `"tw:es:fresh"`) {
 		t.Fatalf("lines = %v", l)
+	}
+}
+
+// Twitch's built-in rewards show as redemption lines with the reward's
+// name and cost. The viewer's message isn't repeated (IRC shows it), a
+// redelivery shows once, and a type Twitch adds later still reads.
+func TestBuiltinRewards(t *testing.T) {
+	srv := newServer(t)
+	s := newSetup(t, srv.URL)
+	s.start(t)
+	conn := srv.next(t)
+	conn.WriteText(welcome("s1", 30))
+	eventually(t, "live", func() bool { return s.rec.lastStatus() == "live:" })
+	msg := `{"text":"Hello world! VoHiYo","fragments":[{"type":"text","text":"Hello world! ","emote":null},{"type":"emote","text":"VoHiYo","emote":{"id":"81274"}}]}`
+	conn.WriteText(builtin("b1", "send_highlighted_message", msg))
+	conn.WriteText(builtin("b1", "send_highlighted_message", msg))
+	conn.WriteText(builtin("b2", "single_message_bypass_sub_mode", msg))
+	conn.WriteText(builtin("b3", "random_sub_emote_unlock", "null"))
+	conn.WriteText(builtin("b4", "chosen_sub_emote_unlock", "null"))
+	conn.WriteText(builtin("b5", "chosen_modified_sub_emote_unlock", "null"))
+	conn.WriteText(builtin("b6", "gigantify_an_emote", "null"))
+	eventually(t, "six lines", func() bool { return len(s.rec.get(&s.rec.lines)) == 6 })
+	time.Sleep(50 * time.Millisecond)
+	l := s.rec.get(&s.rec.lines)
+	want := `{"id":"tw:es:b1","kind":"system","author":{"name":"Viewer","color":null,"roles":[],"key":"viewer"},"parts":[],"system":"Viewer redeemed Highlight My Message (100)","event":{"platform_id":"b1","at":"2026-12-06T19:59:57Z","platform":"twitch","kind":"redemption","user":{"id":"77","login":"viewer","display":"Viewer"}}}`
+	if len(l) != 6 || l[0] != want {
+		t.Fatalf("lines = %v\nwant first %s", l, want)
+	}
+	for i, name := range []string{"Send a Message in Sub-Only Mode", "Unlock a Random Sub Emote", "Choose an Emote to Unlock", "Modify a Single Emote", "Gigantify An Emote"} {
+		if !strings.Contains(l[i+1], `"system":"Viewer redeemed `+name+` (100)"`) {
+			t.Errorf("line %d = %s, want %q", i+1, l[i+1], name)
+		}
+	}
+	for _, line := range l {
+		if strings.Contains(line, "Hello world") {
+			t.Errorf("message repeated: %s", line)
+		}
+	}
+}
+
+func TestBuiltinName(t *testing.T) {
+	for typ, want := range map[string]string{
+		"send_highlighted_message": "Highlight My Message",
+		"some_new_reward":          "Some New Reward",
+		"celebration":              "Celebration",
+		"__odd__name_":             "Odd Name",
+		"":                         "a built-in reward",
+	} {
+		if got := builtinName(typ); got != want {
+			t.Errorf("builtinName(%q) = %q, want %q", typ, got, want)
+		}
 	}
 }
 
@@ -388,7 +448,7 @@ func TestPartialPermissions(t *testing.T) {
 	if got := s.rec.lastStatus(); got != "live:follows: needs permission on /setup" {
 		t.Errorf("status = %s", got)
 	}
-	if got := strings.Join(s.helix.types(), " "); got != "channel.channel_points_custom_reward_redemption.add@s1" {
+	if got := strings.Join(s.helix.types(), " "); got != "channel.channel_points_custom_reward_redemption.add@s1 channel.channel_points_automatic_reward_redemption.add@s1" {
 		t.Errorf("subscriptions = %s", got)
 	}
 
@@ -417,6 +477,7 @@ func TestNothingSubscribedGoesIdle(t *testing.T) {
 	s := newSetup(t, srv.URL)
 	s.helix.status["channel.follow"] = []int{403}
 	s.helix.status["channel.channel_points_custom_reward_redemption.add"] = []int{400}
+	s.helix.status["channel.channel_points_automatic_reward_redemption.add"] = []int{400}
 	s.start(t)
 	conn := srv.next(t)
 	conn.WriteText(welcome("s1", 30))
@@ -432,7 +493,7 @@ func TestNothingSubscribedGoesIdle(t *testing.T) {
 	if n := s.dials.Load(); n != 1 {
 		t.Errorf("dials = %d, want 1", n)
 	}
-	if l := s.rec.get(&s.rec.logs); len(l) != 1 || !strings.Contains(l[0], "400 answer 400") {
+	if l := s.rec.get(&s.rec.logs); len(l) != 2 || !strings.Contains(l[0], "400 answer 400") || !strings.Contains(l[1], "automatic_reward_redemption.add: 400") {
 		t.Errorf("logs = %v", l)
 	}
 	// a new sign-in with fewer scopes is a change: it starts again
@@ -441,7 +502,7 @@ func TestNothingSubscribedGoesIdle(t *testing.T) {
 	s.tok.mu.Unlock()
 	s.c.Kick()
 	srv.next(t).WriteText(welcome("s2", 30))
-	eventually(t, "the second try", func() bool { return len(s.helix.types()) == 3 })
+	eventually(t, "the second try", func() bool { return len(s.helix.types()) == 5 })
 }
 
 // A sign-in that dies while subscribing: expired, idle until it changes.
@@ -484,8 +545,8 @@ func TestReconnect(t *testing.T) {
 	cb.WriteText(redemption("r1"))
 	cb.WriteText(redemption("r2"))
 	eventually(t, "r2", func() bool { return len(s.rec.get(&s.rec.lines)) == 2 })
-	if got := len(s.helix.types()); got != 2 {
-		t.Errorf("subscriptions = %v, want the first two only", s.helix.types())
+	if got := len(s.helix.types()); got != 3 {
+		t.Errorf("subscriptions = %v, want the first three only", s.helix.types())
 	}
 	if n := s.dials.Load(); n != 2 {
 		t.Errorf("dials = %d", n)
@@ -505,8 +566,8 @@ func TestReconnectDialFails(t *testing.T) {
 	eventually(t, "live", func() bool { return s.rec.lastStatus() == "live:" })
 	ca.WriteText(reconnectMsg("ws://127.0.0.1:1/ws"))
 	a.next(t).WriteText(welcome("s3", 30))
-	eventually(t, "resubscribed", func() bool { return len(s.helix.types()) == 4 })
-	if got := s.helix.types()[3]; got != "channel.channel_points_custom_reward_redemption.add@s3" {
+	eventually(t, "resubscribed", func() bool { return len(s.helix.types()) == 6 })
+	if got := strings.Join(s.helix.types()[3:], " "); got != "channel.follow@s3 channel.channel_points_custom_reward_redemption.add@s3 channel.channel_points_automatic_reward_redemption.add@s3" {
 		t.Errorf("resubscribe = %s", got)
 	}
 }
@@ -533,7 +594,7 @@ func TestKeepaliveAndBackoff(t *testing.T) {
 	_ = c2
 	c3 := srv.next(t)
 	c3.WriteText(welcome("s3", 0))
-	eventually(t, "resubscribed", func() bool { return len(s.helix.types()) == 4 })
+	eventually(t, "resubscribed", func() bool { return len(s.helix.types()) == 6 })
 	s.rec.mu.Lock()
 	delays := append([]time.Duration(nil), s.rec.delays...)
 	s.rec.mu.Unlock()
@@ -583,6 +644,10 @@ func TestRevocation(t *testing.T) {
 	})
 	conn.WriteText(follow("f1", "a", "A")) // revoked: not shown even if sent
 	conn.WriteText(revocation("channel.channel_points_custom_reward_redemption.add", "version_removed"))
+	eventually(t, "custom rewards off", func() bool {
+		return s.rec.lastStatus() == "live:follows: Twitch permission was removed; sign in again on /setup; custom rewards: Twitch withdrew this event; duplexchat needs an update"
+	})
+	conn.WriteText(revocation("channel.channel_points_automatic_reward_redemption.add", "version_removed"))
 	eventually(t, "all off", func() bool { return strings.HasPrefix(s.rec.lastStatus(), "error:") })
 	if got := s.rec.lastStatus(); got != "error:follows: Twitch permission was removed; sign in again on /setup; redemptions: Twitch withdrew this event; duplexchat needs an update" {
 		t.Errorf("status = %s", got)
@@ -638,7 +703,7 @@ func TestWhenItRuns(t *testing.T) {
 	s.kinds.Store([]string(nil))
 	s.start(t)
 	eventually(t, "off", func() bool { return s.rec.lastStatus() == "off:" })
-	s.kinds.Store([]string{"hype_train"}) // not in this version
+	s.kinds.Store([]string{"poll"}) // not in this version
 	s.c.Kick()
 	time.Sleep(50 * time.Millisecond)
 	s.kinds.Store([]string{"follow"})
@@ -691,7 +756,7 @@ func TestWhenItRuns(t *testing.T) {
 		t.Fatalf("old session: want a close, got %v %v", f, err)
 	}
 	srv.next(t).WriteText(welcome("s2", 30))
-	eventually(t, "both", func() bool { return len(s.helix.types()) == 3 })
+	eventually(t, "both", func() bool { return len(s.helix.types()) == 4 })
 	// off: the session ends
 	s.kinds.Store([]string(nil))
 	s.c.Kick()
@@ -735,7 +800,7 @@ func TestRateLimited(t *testing.T) {
 	s.start(t)
 	srv.next(t).WriteText(welcome("s1", 30))
 	eventually(t, "live", func() bool { return s.rec.lastStatus() == "live:" })
-	if got := len(s.helix.types()); got != 3 {
+	if got := len(s.helix.types()); got != 4 {
 		t.Errorf("calls = %v", s.helix.types())
 	}
 	s.rec.mu.Lock()
