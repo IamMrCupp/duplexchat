@@ -357,6 +357,7 @@ var subs = []sub{
 	{kind: app.KindPrediction, typ: "channel.prediction.begin", version: "1", scope: "channel:read:predictions", label: "predictions", part: "prediction starts"},
 	{kind: app.KindPrediction, typ: "channel.prediction.lock", version: "1", scope: "channel:read:predictions", label: "predictions", part: "prediction locks"},
 	{kind: app.KindPrediction, typ: "channel.prediction.end", version: "1", scope: "channel:read:predictions", label: "predictions", part: "prediction ends"},
+	{kind: app.KindAdBreak, typ: "channel.ad_break.begin", version: "1", scope: "channel:read:ads", label: "ad breaks"},
 }
 
 var subByKind, subByType = func() (map[string][]sub, map[string]sub) {

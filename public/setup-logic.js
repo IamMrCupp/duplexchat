@@ -12,6 +12,7 @@
     'channel:read:hype_train': 'see hype trains start and end',
     'channel:read:polls': 'see polls start and end',
     'channel:read:predictions': 'see predictions start, lock and end',
+    'channel:read:ads': 'see when an ad break starts',
   };
 
   function eventLine(s, how) { return `${s} — ${EVENT_SCOPES[s] || 'Twitch events'} on your own channel, ${how}`; }

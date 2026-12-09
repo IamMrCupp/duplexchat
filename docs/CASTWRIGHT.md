@@ -39,7 +39,7 @@ The engine picks one provider per slot (plugin API §10). For `events.twitch`,
 |---|---|
 | Twitch IRC `USERNOTICE` | `sub`, `resub` (with the tier and its rough price), `gift` for a gift of N subs plus a gifted `sub` for each recipient, `raid` with its viewers |
 | Twitch IRC `PRIVMSG` with `bits` | `cheer`, with its bits and message |
-| Twitch EventSub (if it's on in the panel) | `follow`, `redemption`, `hype_train`. Polls and predictions stay in duplexchat's own overlay and dock: Castwright has no such kinds |
+| Twitch EventSub (if it's on in the panel) | `follow`, `redemption`, `hype_train`. Polls, predictions and ad breaks stay in duplexchat's own overlay and dock: Castwright has no such kinds |
 | YouTube InnerTube | `super_chat`, `super_sticker`, `member`, `member_milestone` (with the level), `member_gift` (how many), a gifted `member` |
 
 - Each event keeps the platform's own id, so a redelivery after a reconnect

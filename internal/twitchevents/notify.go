@@ -63,6 +63,8 @@ func (c *Client) handle(w want, data []byte, live map[string]bool) {
 		c.poll(w, id, s.typ == "channel.poll.end", env.Payload.Event)
 	case "channel.prediction.begin", "channel.prediction.lock", "channel.prediction.end":
 		c.prediction(w, id, strings.TrimPrefix(s.typ, "channel.prediction."), env.Payload.Event)
+	case "channel.ad_break.begin":
+		c.adBreak(w, id, env.Payload.Event)
 	}
 }
 

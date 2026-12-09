@@ -203,7 +203,8 @@ img.badge { border-radius: 3px; }
      .msg.ev-follow { color: #a970ff; }
      .msg.ev-redemption { display: none; }
      .msg.ev-hype_train { font-weight: bold; }
-   Polls and predictions, when ticked in the panel: .ev-poll, .ev-prediction */
+   Polls and predictions, when ticked in the panel: .ev-poll, .ev-prediction.
+   Ad breaks (.ev-ad_break) show only if ?events= names them. */
 
 /* --- Super Chat / Super Sticker --- */
 .msg.super {
