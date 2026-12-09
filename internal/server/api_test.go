@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"syscall"
 	"testing"
 	"testing/fstest"
 )
@@ -139,6 +140,34 @@ func TestListenFallsBack(t *testing.T) {
 	}
 	if _, _, err := Listen("256.0.0.1", 3131, 20, func(string) { t.Error("retried a non-busy error") }); err == nil {
 		t.Error("bad host: want an error")
+	}
+}
+
+// What a failed bind means. On Windows a port in a reserved range (Hyper-V,
+// WinNAT) refuses with WSAEACCES, not "in use"; the next port may be free
+// (#144). Elsewhere EACCES is a privileged port: stop.
+func TestPortTaken(t *testing.T) {
+	bind := func(errno syscall.Errno) error {
+		return &net.OpError{Op: "listen", Net: "tcp", Err: os.NewSyscallError("bind", errno)}
+	}
+	cases := []struct {
+		err  error
+		goos string
+		want bool
+	}{
+		{bind(syscall.EADDRINUSE), "linux", true},
+		{bind(syscall.Errno(10048)), "windows", true}, // WSAEADDRINUSE
+		{bind(syscall.Errno(10013)), "windows", true}, // WSAEACCES: a reserved port
+		{bind(syscall.Errno(10013)), "linux", false},
+		{bind(syscall.EACCES), "linux", false},
+		{bind(syscall.EACCES), "darwin", false},
+		{bind(syscall.Errno(10049)), "windows", false}, // WSAEADDRNOTAVAIL: a bad host
+		{errors.New("something else"), "windows", false},
+	}
+	for _, c := range cases {
+		if got := portTaken(c.err, c.goos); got != c.want {
+			t.Errorf("portTaken(%v, %s) = %v", c.err, c.goos, got)
+		}
 	}
 }
 
