@@ -133,7 +133,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		Store: vault, ClientID: store.TwitchClientID, SetClientID: store.SetTwitchClientID,
 		IDBase: twitchHTTP, APIBase: twitchHTTP,
 		OnAuthChange: func() { viewersStale(); kickEvents() },
-		EventsWanted: func() bool { return len(store.TwitchEvents()) > 0 },
+		EventKinds:   store.TwitchEvents,
 	})
 	if sendLock.Held {
 		events = &twitchevents.Client{

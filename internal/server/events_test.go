@@ -1,6 +1,7 @@
 package server
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -11,8 +12,15 @@ import (
 )
 
 type fakeEvents struct {
-	on   bool
-	sets []bool
+	on    bool
+	sets  []bool
+	kinds [][]string
+}
+
+func (f *fakeEvents) SetTwitchEventKinds(kinds []string) app.TwitchEventsState {
+	f.on = len(kinds) > 0
+	f.kinds = append(f.kinds, kinds)
+	return f.TwitchEvents()
 }
 
 func (f *fakeEvents) TwitchEvents() app.TwitchEventsState {
@@ -64,6 +72,23 @@ func TestTwitchEventsRoute(t *testing.T) {
 	}
 	if len(f.sets) != 2 {
 		t.Fatalf("SetTwitchEvents calls = %v, want the two good ones", f.sets)
+	}
+
+	// {"kinds": […]} is the per-kind switches; not both, not junk
+	if rec := eventsRequest(t, f, http.MethodPost, `{"kinds":["follow","poll"]}`, "tok"); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"on":true`) {
+		t.Fatalf("POST kinds = %d %s", rec.Code, rec.Body)
+	}
+	if rec := eventsRequest(t, f, http.MethodPost, `{"kinds":[]}`, "tok"); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"state":"off"`) {
+		t.Fatalf("POST no kinds = %d %s", rec.Code, rec.Body)
+	}
+	many := `{"kinds":[` + strings.Repeat(`"x",`, 64) + `"x"]}`
+	for _, body := range []string{`{"kinds":null}`, `{"kinds":"poll"}`, `{"kinds":[1]}`, `{"on":true,"kinds":["poll"]}`, many} {
+		if rec := eventsRequest(t, f, http.MethodPost, body, "tok"); rec.Code != 400 {
+			t.Errorf("POST %.30q = %d %s, want 400", body, rec.Code, rec.Body)
+		}
+	}
+	if got := fmt.Sprint(f.kinds); got != "[[follow poll] []]" || len(f.sets) != 2 {
+		t.Fatalf("kinds calls = %s, sets = %v", got, f.sets)
 	}
 }
 

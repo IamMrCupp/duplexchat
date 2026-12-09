@@ -20,6 +20,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/IamMrCupp/duplexchat/internal/twitchsend"
 	"github.com/IamMrCupp/duplexchat/internal/ws/wstest"
 )
 
@@ -130,4 +131,25 @@ func waitFor(t *testing.T, what string, f func() bool) {
 		time.Sleep(20 * time.Millisecond)
 	}
 	t.Fatalf("timed out waiting for %s", what)
+}
+
+// The panel's events card has a box for every kind the sign-in knows a
+// permission for, and /setup's wording names every such permission.
+func TestEventKindsOnThePanelAndSetup(t *testing.T) {
+	panel, err := os.ReadFile("public/panel.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	setupLogic, err := os.ReadFile("public/setup-logic.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range twitchsend.EventKindScopes {
+		if !strings.Contains(string(panel), "['"+e.Kind+"', ") {
+			t.Errorf("the panel has no box for %s", e.Kind)
+		}
+		if !strings.Contains(string(setupLogic), "'"+e.Scope+"': ") {
+			t.Errorf("/setup doesn't say what %s is for", e.Scope)
+		}
+	}
 }

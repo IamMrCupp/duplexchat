@@ -267,4 +267,15 @@ func TestTwitchEventsSurviveSaves(t *testing.T) {
 	if s.TwitchEvents()[0] != "follow" {
 		t.Fatal("SetTwitchEvents returned the store's own list")
 	}
+
+	// the panel's per-kind switches save exactly what's named, cleaned
+	if got := fmt.Sprint(s.SetTwitchEventKinds([]string{" Poll", "follow", "poll", ""})); got != "[poll follow]" {
+		t.Fatalf("kinds = %s", got)
+	}
+	if !strings.Contains(read(), "\"twitchEvents\": [\n    \"poll\",\n    \"follow\"\n  ]") {
+		t.Fatalf("not saved:\n%s", read())
+	}
+	if got := s.SetTwitchEventKinds(nil); got != nil || s.TwitchEvents() != nil || strings.Contains(read(), "twitchEvents") {
+		t.Fatalf("no kinds = %v, file:\n%s", got, read())
+	}
 }

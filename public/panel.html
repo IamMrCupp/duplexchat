@@ -72,6 +72,9 @@
   .src-url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-family: var(--mono); }
   .src-state { color: var(--mut); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .src-state.error { color: var(--err); }
+  .evkinds { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 2px 2px 8px; font-size: 13.5px; }
+  .evkinds label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .evkinds input { flex: none; width: auto; padding: 0; accent-color: var(--acc); }
   button {
     background: #262019; color: var(--ink);
     border: 1px solid var(--line); border-radius: 10px;
@@ -167,12 +170,13 @@
   <div class="row">
     <span class="dot" id="evDot"></span>
     <div class="src-main">
-      <div id="evTitle">Follows, channel-point redemptions and hype trains</div>
+      <div id="evTitle">Follows, channel-point redemptions, hype trains and more</div>
       <div class="src-state" id="evState"></div>
     </div>
     <button id="evToggle"></button>
   </div>
-  <div class="hint">Shown as lines in the chat, from your own Twitch channel. They need a Twitch sign-in with event permissions: <a href="/setup">/setup</a> asks for them.</div>
+  <div class="evkinds" id="evKinds" hidden></div>
+  <div class="hint">Shown as lines in the chat, from your own Twitch channel. They need a Twitch sign-in with event permissions: <a href="/setup">/setup</a> asks for them. Each kind you tick may need one more.</div>
 </div>
 
 <div class="card">
@@ -339,7 +343,45 @@ async function write(path, opts = {}) {
 // Twitch events: a duplexchat card with its own route. A server without the
 // route (404) leaves the card hidden.
 const EV_LABEL = { off: 'off', connecting: 'connecting…', live: 'on', offline: 'on, not running', error: 'error' };
+// The kinds, in the order the card lists them (internal/twitchsend
+// EventKindScopes has the same names). Kinds this page doesn't know, from a
+// newer version's config.json, are kept when the boxes change.
+const EV_KINDS = [
+  ['follow', 'Follows'], ['redemption', 'Redemptions'], ['hype_train', 'Hype trains'],
+  ['poll', 'Polls'], ['prediction', 'Predictions'],
+];
 let evOn = false;
+let evKinds = [];
+function renderKinds(e) {
+  const box = document.getElementById('evKinds');
+  box.hidden = !e.on;
+  evKinds = e.kinds || [];
+  if (box.contains(document.activeElement)) return; // mid-click: don't redraw under the pointer
+  box.textContent = '';
+  for (const [kind, label] of EV_KINDS) {
+    const l = document.createElement('label');
+    const c = document.createElement('input');
+    c.type = 'checkbox';
+    c.checked = evKinds.includes(kind);
+    c.onchange = () => setKinds(kind, c.checked);
+    l.append(c, label);
+    box.appendChild(l);
+  }
+}
+async function setKinds(kind, on) {
+  const kinds = evKinds.filter(k => k !== kind);
+  if (on) kinds.push(kind);
+  try {
+    const r = await write('/api/twitch-events', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ kinds }),
+    });
+    if (r.ok) { document.activeElement.blur(); renderEvents(await r.json()); }
+  } catch (e) {
+    errEl.textContent = 'The server isn’t answering';
+  }
+}
 function renderEvents(e) {
   const card = document.getElementById('evCard');
   if (!e) { card.hidden = true; return; }
@@ -354,6 +396,7 @@ function renderEvents(e) {
   const btn = document.getElementById('evToggle');
   btn.textContent = e.on ? 'Turn off' : 'Turn on';
   btn.className = e.on ? '' : 'primary';
+  renderKinds(e);
 }
 async function refreshEvents() {
   try {

@@ -184,6 +184,18 @@ func (s *Store) SetTwitchEvents(on bool) []string {
 	return append([]string(nil), kinds...)
 }
 
+// SetTwitchEventKinds is the panel's per-kind switches: it saves exactly
+// these kinds (cleaned as TwitchEventKinds does) and returns them. None
+// left is off.
+func (s *Store) SetTwitchEventKinds(kinds []string) []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	clean := config.TwitchEventKinds(kinds)
+	s.cfg.TwitchEvents = clean
+	s.save()
+	return append([]string(nil), clean...)
+}
+
 // InfoPresets is config.json's infoPresets as last read or saved, for the
 // stream info panel to clean.
 func (s *Store) InfoPresets() any {

@@ -10,6 +10,8 @@
     'moderator:read:followers': 'see new follows',
     'channel:read:redemptions': 'see channel-point redemptions',
     'channel:read:hype_train': 'see hype trains start and end',
+    'channel:read:polls': 'see polls start and end',
+    'channel:read:predictions': 'see predictions start, lock and end',
   };
 
   function eventLine(s, how) { return `${s} — ${EVENT_SCOPES[s] || 'Twitch events'} on your own channel, ${how}`; }
@@ -21,7 +23,9 @@
     const events = (p.eventsScopes || '').split(' ').filter(Boolean);
     const chat = `${p.scopes} — send chat messages as you`;
     if (p.signedIn) {
-      const held = events.filter(s => !missing.includes(s));
+      // Every events permission the token holds, wanted now or not; an
+      // older server only says what's missing from the wanted ones.
+      const held = p.heldEventsScopes || events.filter(s => !missing.includes(s));
       if (held.length) {
         const lines = [chat];
         if (p.hasInfoScope) lines.push(`${p.infoScope} — change the stream's title, category and tags, granted from the stream info panel`);
