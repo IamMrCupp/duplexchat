@@ -10,7 +10,7 @@ stream title, category and tags on both platforms. It runs on your own machine
 and talks only to Twitch and YouTube.
 
 duplexchat runs on its own and with OBS. It's also the chat plugin for
-[Castwright](https://github.com/castwright/castwright) — see [Castwright plugin mode](docs/CASTWRIGHT.md).
+[Castwright](https://github.com/castwright/castwright) — see [With Castwright](#with-castwright).
 
 It's a Go port of [megarohas_multichat](https://github.com/IamMrCupp/megarohas_multichat):
 same pages, same `config.json`, same behaviour, as one small executable with
@@ -29,6 +29,9 @@ folder and picks up where it left off — see [Coming from multichat](#coming-fr
   never cut off — if it doesn't fit, it scrolls away.
 - Reading needs no keys and no sign-in. Replying and stream info are opt-in, one
   platform at a time.
+- Twitch follows, channel-point redemptions and hype trains — and polls,
+  predictions, shoutouts, charity donations and ad breaks if you want them —
+  show as lines in the chat. See [Twitch events](#twitch-events).
 
 ## Where this comes from
 
@@ -281,6 +284,48 @@ so chat scrolls up and slides away under it.
   chips are plain elements (`.vbar`, `.vchip`, `.vshape`, `.vnum`) if you want to
   go further.
 
+## Twitch events
+
+Anonymous IRC carries chat, subs, raids and cheers, and nothing else. Twitch
+events fills the gap: duplexchat reads Twitch's EventSub for your own channel
+and shows what it hears as lines in the chat, on the overlay and in the dock.
+
+- **Shown once it's on:** follows, channel-point redemptions (custom and
+  Twitch's built-in ones) and hype trains starting and ending.
+- **Tick to add:** polls, predictions, shoutouts received, charity donations and
+  ad breaks. Ad breaks show on the dock only — the viewers are watching the ads.
+- **Off until you turn it on** in the panel. It needs one more Twitch sign-in for
+  the permissions, and says which one a ticked kind is missing.
+
+Each kind gets its own CSS class and an `events=` filter on the overlay and the
+dock ([Overlay parameters](#overlay-parameters)). What each line says, and how to
+turn it on: [docs/TWITCH-EVENTS.md](docs/TWITCH-EVENTS.md).
+
+## With Castwright
+
+[Castwright](https://github.com/castwright/castwright) doesn't read chat itself —
+duplexchat does it for it. As a Castwright plugin it feeds the engine's chat
+stream (messages, deletes, bans, clears), offers the overlay as a browser source
+and the reply dock as a booth dock, and turns the dock's controls into actions a
+Stream Deck key can call: reply, clear, reply target. When the engine picks it,
+it also supplies stream events and the YouTube viewer count. Everything on the
+OBS side keeps working the same.
+
+To install it, put the release archive's files (they include a
+`castwright-plugin.toml`) in `<config>/castwright/plugins/duplexchat/` —
+`~/.config` on Linux, `~/Library/Application Support` on macOS, `%APPDATA%` on
+Windows — then enable duplexchat in the booth's plugin manager. The engine starts
+it, watches it and stops it. Already running duplexchat as a service? Make it a
+token in the plugin manager and attach it instead:
+
+```bash
+duplexchat --castwright --castwright-token-file /path/to/token
+```
+
+If the engine goes away, duplexchat carries on as the standalone app and
+reconnects. It speaks Castwright plugin API **v1**. The details — events,
+actions, managed versus attached — are in [docs/CASTWRIGHT.md](docs/CASTWRIGHT.md).
+
 ## Free by default, official where you ask for it
 
 Where there's a free way to do something, that's the default. Where the
@@ -320,19 +365,10 @@ Behaviour is meant to be identical — that's the point of the port. What isn't:
   BTTV, then FFZ, then 7TV, so 7TV wins. In multichat whichever service answered
   last won, which could change between restarts.
 - **Clear chat on the dock.** multichat only had it on the panel.
-- **Twitch events.** Follows, channel-point redemptions and hype trains on
-  your own channel show as lines in the chat, read from Twitch's EventSub, and
-  polls, predictions, shoutouts, charity donations and ad breaks too if you
-  tick them. IRC doesn't
-  carry them, so multichat never showed them. Off until you turn it on in the
-  panel, and it needs one more sign-in for the permissions. Subs, raids and
-  cheers still come from IRC. See [docs/TWITCH-EVENTS.md](docs/TWITCH-EVENTS.md).
-- **Castwright plugin mode.** duplexchat can also run as a plugin for
-  [Castwright](https://github.com/castwright/castwright) and feed its chat
-  stream, and its stream events and YouTube viewer count when the engine
-  picks duplexchat for them. It's off unless Castwright starts duplexchat or you pass
-  `--castwright`, and nothing on the OBS side changes. It speaks Castwright
-  plugin API **v1**. See [docs/CASTWRIGHT.md](docs/CASTWRIGHT.md).
+- **Twitch events.** IRC doesn't carry follows, redemptions, hype trains, polls
+  and the rest, so multichat never showed them. See [Twitch events](#twitch-events).
+- **Castwright plugin mode.** Off unless Castwright starts duplexchat or you pass
+  `--castwright`. See [With Castwright](#with-castwright).
 - **English throughout**, including the comments in the page sources.
 - **No Node.** One executable per platform, nothing to install, no runtime
   folder, no start scripts — `--window` replaces `start-window.*`.
