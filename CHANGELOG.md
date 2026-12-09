@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.1](https://github.com/IamMrCupp/duplexchat/compare/v1.10.0...v1.10.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **server:** skip a Windows-reserved port instead of quitting ([69cf3db](https://github.com/IamMrCupp/duplexchat/commit/69cf3dbc01b94ce584747823c85d48c4bd5512a0))
+
 ## [1.10.0](https://github.com/IamMrCupp/duplexchat/compare/v1.9.0...v1.10.0) (2026-12-09)
 
 
