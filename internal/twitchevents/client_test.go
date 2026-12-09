@@ -136,7 +136,7 @@ type setup struct {
 
 func newSetup(t *testing.T, url string) *setup {
 	s := &setup{tok: &fakeToken{signedIn: true, scopes: allScopes()}, helix: newHelix(t), rec: &rec{}, done: make(chan struct{})}
-	s.kinds.Store([]string{"follow", "redemption", "hype_train"})
+	s.kinds.Store([]string{"follow", "redemption"}) // hype trains: see hypeSetup
 	s.source.Store(true)
 	s.now.Store(time.Date(2026, 12, 6, 20, 0, 0, 0, time.UTC).UnixMilli())
 	s.c = &Client{
@@ -638,7 +638,7 @@ func TestWhenItRuns(t *testing.T) {
 	s.kinds.Store([]string(nil))
 	s.start(t)
 	eventually(t, "off", func() bool { return s.rec.lastStatus() == "off:" })
-	s.kinds.Store([]string{"hype_train"}) // not in this version
+	s.kinds.Store([]string{"poll"}) // not in this version
 	s.c.Kick()
 	time.Sleep(50 * time.Millisecond)
 	s.kinds.Store([]string{"follow"})
