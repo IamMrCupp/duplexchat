@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.0](https://github.com/IamMrCupp/duplexchat/compare/v1.9.0...v1.10.0) (2026-12-09)
+
+
+### Features
+
+* **castwright:** stream events and YouTube viewer count for the slots duplexchat provides ([dbecbec](https://github.com/IamMrCupp/duplexchat/commit/dbecbecb01a82addbc89abb91aecbf673a9fc040))
+
 ## [1.9.0](https://github.com/IamMrCupp/duplexchat/compare/v1.8.0...v1.9.0) (2026-12-09)
 
 
