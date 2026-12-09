@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.0](https://github.com/IamMrCupp/duplexchat/compare/v1.7.0...v1.8.0) (2026-12-09)
+
+
+### Features
+
+* **twitchevents:** show Twitch's built-in channel-point rewards too ([5ee2532](https://github.com/IamMrCupp/duplexchat/commit/5ee25320fbaf7563ad59960311abc51b0b36fd58))
+
 ## [1.7.0](https://github.com/IamMrCupp/duplexchat/compare/v1.6.1...v1.7.0) (2026-12-09)
 
 
