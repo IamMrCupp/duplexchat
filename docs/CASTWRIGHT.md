@@ -20,9 +20,36 @@ release; an old one is dropped only in a later release.
 - Offers the overlay as a browser source (`plugin://duplexchat/overlay`) and
   the reply dock as a desk dock (`plugin://duplexchat/dock`). `/info` isn't
   offered — under Castwright the engine owns the title, category and tags.
+- Offers the dock's controls as actions, for the desk's chat panel, the
+  tablet page and Stream Deck keys (below).
 - Answers `GET /healthz`, which the engine checks every 10 s.
 - If the engine goes away, duplexchat carries on as the standalone app and
   reconnects — 1 s, doubling to 30 s. Its own pages never wait on the engine.
+
+## Actions
+
+Each one runs the same code as the reply dock, with the same checks. They
+come down duplexchat's own authenticated socket, so the page gate (Origin, the
+dock token) doesn't apply. The JSON Schemas ship in the archive's `schemas/`.
+
+| Action | Params | Does |
+|---|---|---|
+| `chat.send` | `{platform: twitch\|youtube\|both, text, target?}` | Sends as the signed-in account. Each platform's length limit applies, and a `both` that's too long for either sends nothing. `target` is the reply target keys the caller was showing (`{twitch: "<key>"}`); a platform whose key moved is refused with `target_changed`. Without it, messages go wherever the targets point now. |
+| `chat.clear` | `{platform?}` | Clears the overlay, the dock and the engine's chat stream: one platform's, or both. Nothing is deleted on Twitch or YouTube. |
+| `chat.target.get` | none | Where each platform's replies go: the target, its key, the sources to pick from, the sign-in. |
+| `chat.target.set` | `{platform, source}` | Picks a source from `chat.target.get`'s choices, as the dock does. Saved. |
+
+`chat.send` answers `{sent, results}` when at least one platform took the
+message — each platform's outcome is in `results`, as the dock reads it. When
+none did, it's an error: 400 for a bad request (too long, empty), 409 for
+duplexchat's own state (not signed in, no target, target moved, another copy
+owns sending), 429 for a rate limit, 502 when the platform said no or couldn't
+be reached.
+
+**Grant every permission duplexchat asks for.** A plugin can't see its grant
+until after it says hello, and the engine refuses a hello that offers actions,
+sources or docks it wasn't granted — so with `actions:provide`,
+`sources:provide` or `docks:provide` left out, duplexchat can't connect.
 
 ## Managed: Castwright starts it
 

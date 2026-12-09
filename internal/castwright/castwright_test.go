@@ -453,7 +453,7 @@ func TestManifestMatchesTheAdapter(t *testing.T) {
 		}
 		return line
 	}
-	sources, docks, actions := Provides()
+	sources, docks, actions := Provides(true)
 	for key, ids := range map[string][]string{"sources": sources, "docks": docks, "actions": actions} {
 		s := section(key)
 		for _, id := range ids {

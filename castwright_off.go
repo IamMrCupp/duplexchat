@@ -8,6 +8,7 @@ import (
 	"io"
 
 	"github.com/IamMrCupp/duplexchat/internal/hub"
+	"github.com/IamMrCupp/duplexchat/internal/server"
 )
 
 // castwrightBuilt says whether this build has Castwright plugin mode (#111).
@@ -27,6 +28,8 @@ type castwrightRun struct {
 	port           int
 	feed           *hub.Hub
 	sourcePlatform func(id string) string
+	server         *server.Server // the dock's send and reply target (#113)
+	clear          func(platform string)
 	log            func(string, any)
 	stdout, stderr io.Writer
 	stop           func()

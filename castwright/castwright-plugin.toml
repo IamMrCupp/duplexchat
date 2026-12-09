@@ -33,3 +33,9 @@ health = "/healthz"
 [provides]
 sources = [{ id = "overlay", name = "Chat overlay", path = "/overlay", size = [450, 700] }]
 docks = [{ id = "dock", name = "Chat", path = "/dock" }]
+actions = [
+  { id = "chat.send", name = "Send to chat", params = "schemas/chat-send.json" },
+  { id = "chat.clear", name = "Clear chat", params = "schemas/chat-clear.json" },
+  { id = "chat.target.get", name = "Reply target" },
+  { id = "chat.target.set", name = "Set reply target", params = "schemas/chat-target-set.json" },
+]

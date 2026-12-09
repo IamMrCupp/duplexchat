@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "chat.send params",
+  "description": "Send a message to chat as the signed-in account, as the reply dock does. Each platform's own length limit applies, and a send to both is refused before anything goes out if it's too long for either. With target, a platform's message goes out only if its reply target key is still the one given (from chat.target.get); without it, messages go wherever the targets point now.",
+  "type": "object",
+  "required": ["platform", "text"],
+  "additionalProperties": false,
+  "properties": {
+    "platform": {
+      "description": "Where to send it.",
+      "enum": ["twitch", "youtube", "both"]
+    },
+    "text": {
+      "description": "The message. Line breaks become spaces; surrounding space is trimmed.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "target": {
+      "description": "The reply target keys the caller was showing, by platform. A platform whose key has changed, or isn't given, is refused with target_changed.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "twitch": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "youtube": { "type": "string", "minLength": 1, "maxLength": 300 }
+      }
+    }
+  },
+  "examples": [
+    { "platform": "twitch", "text": "Back in five — swapping the board." },
+    { "platform": "both", "text": "Stream's ending in ten minutes.", "target": { "twitch": "0a1b2c3d:iammrcupp" } }
+  ]
+}

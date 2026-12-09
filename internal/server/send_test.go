@@ -3,6 +3,7 @@ package server
 // multichat test/sendapi.test.js at 29a9d2c: the send cases.
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -309,5 +310,44 @@ func TestBothAreSentTogether(t *testing.T) {
 	close(release)
 	if got := <-done; got != `{"results":{"twitch":{"ok":true},"youtube":{"ok":true}}}` {
 		t.Fatalf("%s", got)
+	}
+}
+
+// Reply is the dock's send for callers off the page (Castwright's
+// chat.send, #113): the same checks, and a target check only when asked.
+func TestReplyWithoutAndWithTheTargetCheck(t *testing.T) {
+	twitch := newFakeSender()
+	a := startAPI(Options{Senders: map[string]Sender{"twitch": twitch, "youtube": newFakeSender()}})
+	ctx := context.Background()
+
+	wanted, out, refused := a.srv.Reply(ctx, Reply{Target: "twitch", Text: " hi\nthere "})
+	if refused != nil || !reflect.DeepEqual(wanted, []string{"twitch"}) || !out[0].OK || twitch.sent[0].text != "hi there" {
+		t.Fatalf("unchecked: %v %+v %+v", wanted, out, refused)
+	}
+
+	old := "aaaa1111:somewhere-else"
+	_, out, _ = a.srv.Reply(ctx, Reply{Target: "twitch", Text: "x", CheckTarget: true, Expect: map[string]*string{"twitch": &old}})
+	if out[0].Code != "target_changed" {
+		t.Errorf("moved target: %+v", out[0])
+	}
+	_, out, _ = a.srv.Reply(ctx, Reply{Target: "both", Text: "x", CheckTarget: true, Expect: map[string]*string{"twitch": str("aaaa1111:examplechannel")}})
+	if !out[0].OK || out[1].Code != "target_changed" {
+		t.Errorf("one key given: %+v", out)
+	}
+
+	for _, c := range []struct {
+		r    Reply
+		code string
+	}{
+		{Reply{Target: "kick", Text: "x"}, "bad_target"},
+		{Reply{Target: "twitch", Text: " \n "}, "empty"},
+		{Reply{Target: "both", Text: strings.Repeat("a", 600)}, "too_long"},
+	} {
+		if _, _, refused := a.srv.Reply(ctx, c.r); refused == nil || refused.Code != c.code {
+			t.Errorf("%+v: refused %+v, want %s", c.r, refused, c.code)
+		}
+	}
+	if twitch.count() != 2 {
+		t.Errorf("sent %d", twitch.count())
 	}
 }

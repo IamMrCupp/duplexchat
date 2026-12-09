@@ -202,6 +202,9 @@ func (e *Engine) read(c *Conn) {
 		}
 		switch {
 		case call.Method == "plugin.hello" && !helloed:
+			if refuse == nil {
+				refuse = offersUngranted(call.Params, granted)
+			}
 			if refuse != nil {
 				c.writeJSON(map[string]any{"id": call.ID, "error": refuse})
 				return
@@ -220,4 +223,23 @@ func (e *Engine) read(c *Conn) {
 			c.writeJSON(map[string]any{"id": call.ID, "result": map[string]any{"accepted": true}})
 		}
 	}
+}
+
+// offersUngranted is the engine's 409 for a hello offering something its
+// grant doesn't cover (plugin API §4).
+func offersUngranted(params json.RawMessage, granted []string) *HelloError {
+	var p struct {
+		Provides map[string][]string `json:"provides"`
+	}
+	json.Unmarshal(params, &p)
+	has := map[string]bool{}
+	for _, g := range granted {
+		has[g] = true
+	}
+	for kind, scope := range map[string]string{"sources": "sources:provide", "docks": "docks:provide", "actions": "actions:provide"} {
+		if len(p.Provides[kind]) > 0 && !has[scope] {
+			return &HelloError{409, "provides " + kind + " without " + scope}
+		}
+	}
+	return nil
 }

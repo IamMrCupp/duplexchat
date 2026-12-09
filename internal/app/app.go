@@ -225,6 +225,16 @@ func (a *App) ReconnectSource(id string) bool {
 // ClearAll is the panel's clear button.
 func (a *App) ClearAll() { a.Hub.ClearAll() }
 
+// ClearPlatform clears every source of one platform from the pages, as
+// ClearAll does for all of them.
+func (a *App) ClearPlatform(platform string) {
+	for _, e := range a.Store.List() {
+		if e.Platform == platform {
+			a.Hub.ClearSource(e.ID)
+		}
+	}
+}
+
 // handlers turn a reader's events into feed frames and status.
 func (a *App) handlers(id, platform string) Handlers {
 	return Handlers{

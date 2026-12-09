@@ -163,3 +163,27 @@ func TestNoReaderStaysConnecting(t *testing.T) {
 		t.Errorf("status %+v", st)
 	}
 }
+
+// ClearPlatform clears one platform's sources and leaves the other's.
+func TestClearPlatform(t *testing.T) {
+	ads := map[string]*fakeAdapter{}
+	factory := func(e sources.Entry, h Handlers) (Adapter, string, error) {
+		ad := &fakeAdapter{h: h}
+		ads[e.Platform] = ad
+		return ad, "", nil
+	}
+	a := newApp(t, map[string]Factory{"twitch": factory, "youtube": factory})
+	if _, err := a.AddSource("https://www.twitch.tv/examplechannel"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.AddSource("https://www.youtube.com/watch?v=FAKEvideo01"); err != nil {
+		t.Fatal(err)
+	}
+	ads["twitch"].h.Message([]Field{{"id", "tw:1"}, {"kind", "chat"}, {"author", Author{Name: "A", Roles: []string{}, Key: str("a")}}, {"parts", []Part{}}})
+	ads["youtube"].h.Message([]Field{{"id", "yt:1"}, {"kind", "chat"}, {"author", Author{Name: "B", Roles: []string{}, Key: str("b")}}, {"parts", []Part{}}})
+	a.ClearPlatform("twitch")
+	h := a.Hub.History()
+	if len(h) != 1 || h[0].ID != "yt:1" {
+		t.Fatalf("history after clearing Twitch: %v", h)
+	}
+}

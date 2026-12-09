@@ -59,7 +59,7 @@ func TestCastwrightManagedFromTheBinary(t *testing.T) {
 	if !castwrightBuilt {
 		t.Skip("built without Castwright mode")
 	}
-	engine := castwrighttest.New(pluginToken, []string{"chat:publish", "sources:provide", "docks:provide"}, []string{"chat.twitch", "chat.youtube"})
+	engine := castwrighttest.New(pluginToken, []string{"chat:publish", "actions:provide", "sources:provide", "docks:provide"}, []string{"chat.twitch", "chat.youtube"})
 	defer engine.Close()
 	dir := t.TempDir()
 	writeConfig(t, dir, map[string]any{"port": freePort(t), "sources": []any{}})
@@ -105,6 +105,34 @@ func TestCastwrightManagedFromTheBinary(t *testing.T) {
 		if !strings.Contains(strings.Join(published, "\n"), kind) {
 			t.Errorf("no %s among:\n%s", kind, strings.Join(published, "\n"))
 		}
+	}
+
+	// Actions (#113) reach the dock's own handlers: the target as the dock
+	// shows it, a send refused the way the dock refuses it, a clear.
+	call := func(id, action string, params any) string {
+		t.Helper()
+		conn.Event("plugin.action", map[string]any{"call_id": id, "action": action, "params": params, "timeout_ms": 5000})
+		for {
+			c, ok := engine.NextCall("plugin.action.result", 5*time.Second)
+			if !ok {
+				t.Fatalf("no answer to %s", action)
+			}
+			if strings.Contains(string(c.Params), `"call_id":"`+id+`"`) {
+				return string(c.Params)
+			}
+		}
+	}
+	if got := call("c-1", "chat.target.get", map[string]any{}); !strings.Contains(got, `"twitch":{"signed_in":false`) || !strings.Contains(got, `"choices":[]`) {
+		t.Errorf("chat.target.get: %s", got)
+	}
+	if got := call("c-2", "chat.send", map[string]any{"platform": "twitch", "text": "hi"}); !strings.Contains(got, `"error":{"code":409`) || !strings.Contains(got, "not_signed_in") {
+		t.Errorf("chat.send while signed out: %s", got)
+	}
+	if got := call("c-3", "chat.clear", map[string]any{}); got != `{"call_id":"c-3","result":{"cleared":"both"}}` {
+		t.Errorf("chat.clear: %s", got)
+	}
+	if c, ok := engine.NextCall("chat.publish", 2*time.Second); !ok || string(c.Params) != `{"event":"chat.clear","data":{}}` {
+		t.Errorf("the clear didn't reach the chat stream: %s", c.Params)
 	}
 
 	exited := make(chan error, 1)
@@ -174,7 +202,7 @@ func TestCastwrightConformance(t *testing.T) {
 	port := freePort(t)
 	writeConfig(t, plugin, map[string]any{"port": port, "sources": []any{}})
 
-	cmd := exec.Command(fake, append([]string{plugin, "--observe", "6", "--expect", "chat.publish=5"}, conformanceArgs...)...)
+	cmd := exec.Command(fake, plugin, "--observe", "6", "--expect", "chat.publish=5")
 	// The plugin's config and the offline endpoints reach it through the
 	// fake, which passes on everything but CASTWRIGHT_*.
 	cmd.Env = append(append(os.Environ(), offline...), "DUPLEXCHAT_DIR="+plugin)
@@ -206,9 +234,6 @@ func TestCastwrightConformance(t *testing.T) {
 		t.Fatalf("conformance failed: %v", err)
 	}
 }
-
-// conformanceArgs are extra arguments for castwright-plugin-fake.
-var conformanceArgs []string
 
 // tryToken is the dock's session token, without failing a test from a
 // goroutine.

@@ -161,6 +161,16 @@ type apiError struct {
 	Code  string `json:"code"`
 }
 
+// Platforms is each platform's sending and reply target, as the dock shows
+// it.
+func (s *Server) Platforms() Platforms { return s.platformStatus() }
+
+// PickTarget is an explicit pick of where platform's replies go, as the
+// dock makes it. False when source isn't a source of that platform.
+func (s *Server) PickTarget(platform, source string) bool {
+	return label[platform] != "" && s.opts.SetTarget != nil && s.opts.SetTarget(platform, source)
+}
+
 // dockTarget is POST /api/dock/target: an explicit pick from the dock.
 func (s *Server) dockTarget(w http.ResponseWriter, r *http.Request) {
 	if !s.gated(w, r, gate.Require, true) {
@@ -175,7 +185,7 @@ func (s *Server) dockTarget(w http.ResponseWriter, r *http.Request) {
 	src, _ := body.Get("source")
 	platform, _ := p.(string)
 	source, isString := src.(string)
-	if label[platform] == "" || !isString || s.opts.SetTarget == nil || !s.opts.SetTarget(platform, source) {
+	if !isString || !s.PickTarget(platform, source) {
 		apiJSON(w, http.StatusBadRequest, apiError{"No such source for that platform.", "bad_target"})
 		return
 	}
