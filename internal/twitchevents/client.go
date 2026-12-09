@@ -212,12 +212,17 @@ func (c *Client) want() (w want) {
 		}
 	}
 	h, found := c.Handlers(login)
-	var types []string
+	var types, missing []string
 	for _, s := range w.subs {
 		types = append(types, s.typ)
 	}
+	// The kinds without their scope are in the key too: ticking or unticking
+	// one changes the status note, which only a new session works out.
+	for _, s := range w.missing {
+		missing = append(missing, s.typ)
+	}
 	w.userID, w.login, w.h = userID, login, h
-	w.key = strings.Join([]string{userID, login, strings.Join(types, ","), boolKey(found)}, "|")
+	w.key = strings.Join([]string{userID, login, strings.Join(types, ","), "missing:" + strings.Join(missing, ","), boolKey(found)}, "|")
 	switch {
 	case !found:
 		w.state, w.detail = "offline", "add your own channel, twitch.tv/"+login+", as a source"

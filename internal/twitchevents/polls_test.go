@@ -174,3 +174,29 @@ func TestPollsAndPredictionsGating(t *testing.T) {
 		t.Errorf("lines = %v", l)
 	}
 }
+
+// Ticking a kind whose scope isn't granted, while events are running, says
+// so on the card; unticking it clears the note. (A kind with no scope
+// subscribes to nothing, so only the note changes.)
+func TestTickingAKindWithoutItsScopeUpdatesTheNote(t *testing.T) {
+	srv := newServer(t)
+	s := newSetup(t, srv.URL) // follow + redemption, both granted
+	s.start(t)
+	srv.next(t).WriteText(welcome("s1", 30))
+	eventually(t, "live", func() bool { return s.rec.lastStatus() == "live:" })
+
+	s.kinds.Store([]string{"follow", "redemption", "poll", "prediction"})
+	s.c.Kick()
+	srv.next(t).WriteText(welcome("s2", 30))
+	eventually(t, "the note", func() bool {
+		return s.rec.lastStatus() == "live:polls: needs permission on /setup; predictions: needs permission on /setup"
+	})
+	if got := strings.Join(s.helix.types(), " "); strings.Contains(got, "poll") || strings.Contains(got, "prediction") {
+		t.Errorf("subscriptions = %s", got)
+	}
+
+	s.kinds.Store([]string{"follow", "redemption"})
+	s.c.Kick()
+	srv.next(t).WriteText(welcome("s3", 30))
+	eventually(t, "no note", func() bool { return s.rec.lastStatus() == "live:" })
+}
