@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/IamMrCupp/duplexchat/internal/app"
@@ -49,12 +50,14 @@ func (c *Client) handle(w want, data []byte, live map[string]bool) {
 	if !ok || !live[s.typ] {
 		return
 	}
-	switch s.kind {
-	case app.KindFollow:
+	switch s.typ {
+	case "channel.follow":
 		c.follow(w, id, env.Payload.Event)
-	case app.KindRedemption:
+	case "channel.channel_points_custom_reward_redemption.add":
 		c.redemption(w, id, env.Payload.Event)
-	case app.KindHypeTrain:
+	case "channel.channel_points_automatic_reward_redemption.add":
+		c.builtinRedemption(w, id, env.Payload.Event)
+	case "channel.hype_train.begin", "channel.hype_train.end":
 		c.hypeTrain(w, id, s.typ == "channel.hype_train.end", env.Payload.Event)
 	}
 }
@@ -214,6 +217,55 @@ func (c *Client) redemption(w want, id string, raw json.RawMessage) {
 	}
 	a := e.author()
 	c.publish(w, "tw:es:"+id, a, fmt.Sprintf("%s redeemed %s (%d)", a.Name, e.Reward.Title, e.Reward.Cost), app.Event{
+		PlatformID: id, At: c.at(e.RedeemedAt), Platform: "twitch", Kind: app.KindRedemption, User: e.user(),
+	})
+}
+
+// builtinRewards are Twitch's names for its built-in rewards, as the
+// channel's reward list shows them.
+var builtinRewards = map[string]string{
+	"single_message_bypass_sub_mode":   "Send a Message in Sub-Only Mode",
+	"send_highlighted_message":         "Highlight My Message",
+	"random_sub_emote_unlock":          "Unlock a Random Sub Emote",
+	"chosen_sub_emote_unlock":          "Choose an Emote to Unlock",
+	"chosen_modified_sub_emote_unlock": "Modify a Single Emote",
+}
+
+// builtinName is a built-in reward's name. A type Twitch adds later reads
+// as its words: "gigantify_an_emote" → "Gigantify An Emote".
+func builtinName(typ string) string {
+	if n, ok := builtinRewards[typ]; ok {
+		return n
+	}
+	words := strings.Fields(strings.ReplaceAll(typ, "_", " "))
+	if len(words) == 0 {
+		return "a built-in reward"
+	}
+	for i, w := range words {
+		words[i] = strings.ToUpper(w[:1]) + w[1:]
+	}
+	return strings.Join(words, " ")
+}
+
+// builtinRedemption is channel.channel_points_automatic_reward_redemption.add
+// v2: Twitch's built-in rewards. Like a custom reward's line, it names the
+// reward only. On the two kinds that carry a message, IRC already shows
+// that message as a chat line.
+func (c *Client) builtinRedemption(w want, id string, raw json.RawMessage) {
+	var e struct {
+		eventUser
+		RedeemedAt string `json:"redeemed_at"`
+		Reward     struct {
+			Type          string `json:"type"`
+			ChannelPoints int64  `json:"channel_points"`
+		} `json:"reward"`
+	}
+	if err := json.Unmarshal(raw, &e); err != nil {
+		c.logf("built-in redemption event: " + err.Error())
+		return
+	}
+	a := e.author()
+	c.publish(w, "tw:es:"+id, a, fmt.Sprintf("%s redeemed %s (%d)", a.Name, builtinName(e.Reward.Type), e.Reward.ChannelPoints), app.Event{
 		PlatformID: id, At: c.at(e.RedeemedAt), Platform: "twitch", Kind: app.KindRedemption, User: e.user(),
 	})
 }

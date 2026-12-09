@@ -1,6 +1,7 @@
 // Package twitchevents shows Twitch events that IRC doesn't carry —
-// follows, channel-point redemptions and hype trains on the signed-in
-// user's own channel — as system lines in the dock and on the overlay (#110). It reads
+// follows, channel-point redemptions (custom and Twitch's built-in
+// rewards) and hype trains on the signed-in user's own channel — as
+// system lines in the dock and on the overlay (#110). It reads
 // them from EventSub over a WebSocket:
 // https://dev.twitch.tv/docs/eventsub/handling-websocket-events/
 //
@@ -332,44 +333,60 @@ func (c *Client) waitForChange(ctx context.Context, key string, timer <-chan tim
 }
 
 // sub is one EventSub subscription type this version shows. A kind may
-// take more than one (a hype train is begin and end); a session tracks
-// each type on its own, keyed by typ.
+// take more than one: redemptions are custom and built-in rewards, a
+// hype train is begin and end. A session tracks each type on its own.
 type sub struct {
-	kind, typ, version, scope, label string
-	moderator                        bool // the condition names the moderator too
+	kind, typ, version, scope string
+	label                     string // the kind, in the status line
+	part                      string // this type alone, when its kind has more than one
+	moderator                 bool   // the condition names the moderator too
 }
 
-// subs are the kinds this version can show, by config.json's names.
+// subs are the types this version can show, by config.json's kind names.
 // Hype trains are begin and end only: progress fires on every
 // contribution, too chatty for a chat overlay. v1 of both is deprecated.
 var subs = []sub{
 	{kind: app.KindFollow, typ: "channel.follow", version: "2", scope: "moderator:read:followers", label: "follows", moderator: true},
-	{kind: app.KindRedemption, typ: "channel.channel_points_custom_reward_redemption.add", version: "1", scope: "channel:read:redemptions", label: "redemptions"},
-	{kind: app.KindHypeTrain, typ: "channel.hype_train.begin", version: "2", scope: "channel:read:hype_train", label: "hype trains"},
-	{kind: app.KindHypeTrain, typ: "channel.hype_train.end", version: "2", scope: "channel:read:hype_train", label: "hype trains"},
+	{kind: app.KindRedemption, typ: "channel.channel_points_custom_reward_redemption.add", version: "1", scope: "channel:read:redemptions", label: "redemptions", part: "custom rewards"},
+	{kind: app.KindRedemption, typ: "channel.channel_points_automatic_reward_redemption.add", version: "2", scope: "channel:read:redemptions", label: "redemptions", part: "built-in rewards"},
+	{kind: app.KindHypeTrain, typ: "channel.hype_train.begin", version: "2", scope: "channel:read:hype_train", label: "hype trains", part: "hype train starts"},
+	{kind: app.KindHypeTrain, typ: "channel.hype_train.end", version: "2", scope: "channel:read:hype_train", label: "hype trains", part: "hype train ends"},
 }
 
 var subByKind, subByType = func() (map[string][]sub, map[string]sub) {
 	k, t := map[string][]sub{}, map[string]sub{}
 	for _, s := range subs {
-		k[s.kind] = append(k[s.kind], s)
-		t[s.typ] = s
+		k[s.kind], t[s.typ] = append(k[s.kind], s), s
 	}
 	return k, t
 }()
 
-// offDetail is the live status's note: which kinds aren't showing, and why.
-// off is by subscription type; a kind whose types are off for the same
-// reason says it once.
+// offDetail is the live status's note: which types aren't showing, and
+// why, keyed by type. A kind whose types are all off for the same reason
+// is named once.
 func offDetail(off map[string]string) string {
 	var parts []string
-	said := map[string]bool{}
+	done := map[string]bool{}
 	for _, s := range subs {
 		why, ok := off[s.typ]
-		if ok && !said[s.label+": "+why] {
-			said[s.label+": "+why] = true
-			parts = append(parts, s.label+": "+why)
+		if !ok || done[s.kind] {
+			continue
 		}
+		label := s.label
+		if s.part != "" {
+			same := true
+			for _, o := range subByKind[s.kind] {
+				if w, ok := off[o.typ]; !ok || w != why {
+					same = false
+				}
+			}
+			if same {
+				done[s.kind] = true
+			} else {
+				label = s.part
+			}
+		}
+		parts = append(parts, label+": "+why)
 	}
 	return strings.Join(parts, "; ")
 }

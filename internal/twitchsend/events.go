@@ -5,6 +5,7 @@ package twitchsend
 //
 //	channel.follow v2                                    moderator:read:followers
 //	channel.channel_points_custom_reward_redemption.add  channel:read:redemptions
+//	channel.channel_points_automatic_reward_redemption.add v2  (the same scope)
 //	channel.hype_train.begin / .end v2                   channel:read:hype_train
 //	  https://dev.twitch.tv/docs/eventsub/eventsub-subscription-types/
 //

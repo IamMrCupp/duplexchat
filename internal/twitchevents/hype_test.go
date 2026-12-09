@@ -37,11 +37,11 @@ func TestHypeTrainSubscribesAndShows(t *testing.T) {
 	conn := srv.next(t)
 	conn.WriteText(welcome("s1", 30))
 	eventually(t, "live", func() bool { return s.rec.lastStatus() == "live:" })
-	if got := strings.Join(s.helix.types(), " "); got != "channel.follow@s1 channel.channel_points_custom_reward_redemption.add@s1 channel.hype_train.begin@s1 channel.hype_train.end@s1" {
+	if got := strings.Join(s.helix.types(), " "); got != "channel.follow@s1 channel.channel_points_custom_reward_redemption.add@s1 channel.channel_points_automatic_reward_redemption.add@s1 channel.hype_train.begin@s1 channel.hype_train.end@s1" {
 		t.Fatalf("subscriptions = %s", got)
 	}
 	s.helix.mu.Lock()
-	b, e := s.helix.calls[2], s.helix.calls[3]
+	b, e := s.helix.calls[3], s.helix.calls[4]
 	s.helix.mu.Unlock()
 	for _, r := range []map[string]any{b, e} {
 		if got := fmt.Sprintf("%v %v %v", r["version"], r["condition"], r["transport"]); got != "2 map[broadcaster_user_id:123] map[method:websocket session_id:s1]" {
@@ -179,7 +179,7 @@ func TestHypeTrainHalfRefused(t *testing.T) {
 	conn := srv.next(t)
 	conn.WriteText(welcome("s1", 30))
 	eventually(t, "live", func() bool { return strings.HasPrefix(s.rec.lastStatus(), "live:") })
-	if got := s.rec.lastStatus(); got != "live:hype trains: needs permission on /setup" {
+	if got := s.rec.lastStatus(); got != "live:hype train starts: needs permission on /setup" {
 		t.Errorf("status = %s", got)
 	}
 	conn.WriteText(hypeBegin("h1", "regular", false))
@@ -190,7 +190,8 @@ func TestHypeTrainHalfRefused(t *testing.T) {
 	}
 }
 
-// Revoking one type turns off that type only; revoking both says it once.
+// Revoking one type turns off that type only and names it; revoking both
+// names the kind once.
 func TestHypeTrainRevocation(t *testing.T) {
 	srv := newServer(t)
 	s := hypeSetup(t, srv.URL)
@@ -200,7 +201,7 @@ func TestHypeTrainRevocation(t *testing.T) {
 	eventually(t, "live", func() bool { return s.rec.lastStatus() == "live:" })
 	conn.WriteText(revocation("channel.hype_train.begin", "authorization_revoked"))
 	eventually(t, "begin off", func() bool {
-		return s.rec.lastStatus() == "live:hype trains: Twitch permission was removed; sign in again on /setup"
+		return s.rec.lastStatus() == "live:hype train starts: Twitch permission was removed; sign in again on /setup"
 	})
 	conn.WriteText(hypeBegin("h1", "regular", false))
 	conn.WriteText(hypeEnd("h2", "regular", false))
@@ -222,7 +223,7 @@ func TestHypeTrainOffDetail(t *testing.T) {
 		"channel.hype_train.end":   "Twitch refused it (400)",
 		"channel.follow":           "needs permission on /setup",
 	})
-	if got != "follows: needs permission on /setup; hype trains: needs permission on /setup; hype trains: Twitch refused it (400)" {
+	if got != "follows: needs permission on /setup; hype train starts: needs permission on /setup; hype train ends: Twitch refused it (400)" {
 		t.Errorf("offDetail = %s", got)
 	}
 }
