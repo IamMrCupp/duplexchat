@@ -13,11 +13,24 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-11-arm, windows-latest]
-        shard: [1, 2, 3]
+        defender: [on, off]
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+      - if: matrix.defender == 'off'
+        shell: pwsh
+        run: |
+          Add-MpPreference -ExclusionPath $env:RUNNER_TEMP, $env:TEMP, $env:GITHUB_WORKSPACE
+          Get-MpPreference | Select-Object -ExpandProperty ExclusionPath
+      - shell: pwsh
+        run: Get-MpComputerStatus | Select-Object RealTimeProtectionEnabled, AMServiceEnabled
       - shell: bash
-        run: go test -v -count=40 -timeout 30m -run 'TestTwitchEventsFromTheBinary' . 2>&1 | grep -E "banner|STAGE|exited|^--- FAIL|^(ok|FAIL)" | tee out.txt; grep -c "^--- FAIL" out.txt || true
+        run: |
+          go test -c -o bin.test . && go vet ./... >/dev/null
+          (for i in 1 2 3; do go test -count=1 ./internal/... >/dev/null 2>&1; done) &
+          ./bin.test -test.v -test.count=40 -test.timeout 30m -test.run 'TestTwitchEventsFromTheBinary' 2>&1 | grep -E "banner|STAGE|exited|^--- FAIL|^(ok|FAIL|PASS)" | tee out.txt
+          wait
+          grep -c "^--- FAIL" out.txt || true
