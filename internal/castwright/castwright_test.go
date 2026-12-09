@@ -280,7 +280,17 @@ func TestPublishRemovals(t *testing.T) {
 	r.expectPublish(func(i int) hub.Msg { return twitchMsg(fmt.Sprintf("tw-%d", i)) })
 	r.feed.Remove("tw-0") // may or may not be the one that landed; a later id surely did
 	r.feed.Publish(twitchMsg("del-me"))
-	r.engine.NextCall("chat.publish", 2*time.Second)
+	// wait for del-me itself: calls left over from the burst above may
+	// still be ahead of it on a slow machine
+	for {
+		c, ok := r.engine.NextCall("chat.publish", 2*time.Second)
+		if !ok {
+			t.Fatal("del-me was never published")
+		}
+		if strings.Contains(string(c.Params), `"id":"del-me"`) {
+			break
+		}
+	}
 	r.feed.Remove("del-me")
 	r.feed.Remove("never-seen") // not one of ours: nothing to say
 	r.feed.RemoveAuthor("yt1", "UCx9")
