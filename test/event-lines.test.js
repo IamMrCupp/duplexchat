@@ -12,6 +12,23 @@ const follow = { id: 'tw:es:a', kind: 'system', system: 'X followed!', event: { 
 const redeem = { id: 'tw:es:b', kind: 'system', system: 'X redeemed Hydrate (500)', event: { kind: 'redemption' } };
 const flood = { id: 'tw:es:follows:f6:3', kind: 'system', system: '+3 new followers' };
 const ad = { id: 'tw:es:c', kind: 'system', system: 'Ad break: 90 s', event: { kind: 'ad_break' } };
+// As internal/twitchevents sends a hype train begin (amount: level, total, goal).
+const hype = {
+  id: 'tw:es:h1', kind: 'system', system: 'Hype Train level 1!',
+  author: { name: 'Hype Train', color: null, roles: [], key: null },
+  event: { platform_id: 'h1', platform: 'twitch', kind: 'hype_train', user: { display: '' }, amount: { level: 1, total: 137, goal: 500 } },
+};
+
+test('hype trains: ev-hype_train, shown by default on both, filtered by name', () => {
+  assert.equal(EL.kindOf(hype), 'hype_train');
+  assert.equal(EL.className(hype), 'ev-hype_train');
+  assert.ok(EL.shows(EL.filter(q(''), 'overlay'), hype));
+  assert.ok(EL.shows(EL.filter(q(''), 'dock'), hype));
+  assert.ok(EL.shows(EL.filter(q('events=hype_train'), 'overlay'), hype));
+  assert.equal(EL.shows(EL.filter(q('events=hype_train'), 'overlay'), follow), false);
+  assert.equal(EL.shows(EL.filter(q('events=follow,redemption'), 'overlay'), hype), false);
+  assert.equal(EL.shows(EL.filter(q('events=none'), 'dock'), hype), false);
+});
 
 test('kind: from the event object, or a follow flood by its id', () => {
   assert.equal(EL.kindOf(follow), 'follow');

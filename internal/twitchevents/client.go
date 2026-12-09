@@ -1,7 +1,7 @@
 // Package twitchevents shows Twitch events that IRC doesn't carry —
-// follows and channel-point redemptions (custom and Twitch's built-in
-// rewards) on the signed-in user's own
-// channel — as system lines in the dock and on the overlay (#110). It reads
+// follows, channel-point redemptions (custom and Twitch's built-in
+// rewards) and hype trains on the signed-in user's own channel — as
+// system lines in the dock and on the overlay (#110). It reads
 // them from EventSub over a WebSocket:
 // https://dev.twitch.tv/docs/eventsub/handling-websocket-events/
 //
@@ -333,7 +333,8 @@ func (c *Client) waitForChange(ctx context.Context, key string, timer <-chan tim
 }
 
 // sub is one EventSub subscription type this version shows. A kind may
-// take more than one: redemptions are custom and built-in rewards.
+// take more than one: redemptions are custom and built-in rewards, a
+// hype train is begin and end. A session tracks each type on its own.
 type sub struct {
 	kind, typ, version, scope string
 	label                     string // the kind, in the status line
@@ -342,11 +343,14 @@ type sub struct {
 }
 
 // subs are the types this version can show, by config.json's kind names.
-// Hype trains come with #110 step 8; config.json may already list them.
+// Hype trains are begin and end only: progress fires on every
+// contribution, too chatty for a chat overlay. v1 of both is deprecated.
 var subs = []sub{
 	{kind: app.KindFollow, typ: "channel.follow", version: "2", scope: "moderator:read:followers", label: "follows", moderator: true},
 	{kind: app.KindRedemption, typ: "channel.channel_points_custom_reward_redemption.add", version: "1", scope: "channel:read:redemptions", label: "redemptions", part: "custom rewards"},
 	{kind: app.KindRedemption, typ: "channel.channel_points_automatic_reward_redemption.add", version: "2", scope: "channel:read:redemptions", label: "redemptions", part: "built-in rewards"},
+	{kind: app.KindHypeTrain, typ: "channel.hype_train.begin", version: "2", scope: "channel:read:hype_train", label: "hype trains", part: "hype train starts"},
+	{kind: app.KindHypeTrain, typ: "channel.hype_train.end", version: "2", scope: "channel:read:hype_train", label: "hype trains", part: "hype train ends"},
 }
 
 var subByKind, subByType = func() (map[string][]sub, map[string]sub) {

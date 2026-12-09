@@ -197,11 +197,12 @@ img.badge { border-radius: 3px; }
 }
 
 /* --- Twitch events: one class per kind, ev-<kind> ---
-   Follows and channel-point redemptions are system lines with an extra
-   class, so a theme can style one kind or hide it here. ?events= in the
-   overlay URL picks kinds without touching the CSS. For example:
+   Follows, channel-point redemptions and hype trains are system lines with
+   an extra class, so a theme can style one kind or hide it here. ?events=
+   in the overlay URL picks kinds without touching the CSS. For example:
      .msg.ev-follow { color: #a970ff; }
-     .msg.ev-redemption { display: none; } */
+     .msg.ev-redemption { display: none; }
+     .msg.ev-hype_train { font-weight: bold; } */
 
 /* --- Super Chat / Super Sticker --- */
 .msg.super {

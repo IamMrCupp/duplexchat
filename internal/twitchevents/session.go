@@ -165,6 +165,7 @@ func (c *Client) session(ctx context.Context, w want) (out outcome) {
 		}
 		timer.Reset(keepalive)
 	}
+	// off and live are by subscription type: one kind may have two
 	off := map[string]string{}
 	for _, s := range w.missing {
 		off[s.typ] = "needs permission on /setup"

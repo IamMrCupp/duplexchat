@@ -25,6 +25,7 @@ var routes = map[string]string{
 	"/viewer-bar.js":      "viewer-bar.js",
 	"/overlay-options.js": "overlay-options.js",
 	"/event-lines.js":     "event-lines.js", // not in multichat: event classes and ?events=
+	"/setup-logic.js":     "setup-logic.js", // not in multichat: /setup's permission wording
 	"/favicon.svg":        "favicon.svg",
 }
 
