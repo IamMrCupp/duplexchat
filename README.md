@@ -319,8 +319,8 @@ Behaviour is meant to be identical — that's the point of the port. What isn't:
   empty chat even after the channel went live on another broadcast. duplexchat
   looks at `/live` again once a minute while the chat it's reading hasn't
   started, and moves over. A link to one video still means that video.
-- **Twitch events.** Follows and custom channel-point redemptions on your own
-  channel show as lines in the chat, read from Twitch's EventSub. IRC doesn't
+- **Twitch events.** Follows, channel-point redemptions and hype trains on
+  your own channel show as lines in the chat, read from Twitch's EventSub. IRC doesn't
   carry them, so multichat never showed them. Off until you turn it on in the
   panel, and it needs one more sign-in for the permissions. Subs, raids and
   cheers still come from IRC. See [docs/TWITCH-EVENTS.md](docs/TWITCH-EVENTS.md).

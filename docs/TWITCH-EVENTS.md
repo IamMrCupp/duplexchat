@@ -1,7 +1,7 @@
 # Twitch events
 
-Anonymous IRC gives you chat, subs, raids and cheers. It never tells you about follows or
-channel-point redemptions. Twitch events fills that gap: duplexchat reads them from
+Anonymous IRC gives you chat, subs, raids and cheers. It never tells you about follows,
+channel-point redemptions or hype trains. Twitch events fills that gap: duplexchat reads them from
 [EventSub](https://dev.twitch.tv/docs/eventsub/) over a WebSocket and shows them as lines in
 the chat, on the overlay and in the dock.
 
@@ -13,6 +13,14 @@ This isn't in multichat. It's off until you turn it on, and chat works the same 
 - **Custom channel-point rewards.** `Viewer redeemed Hydrate (500)` — the reward's name and
   cost. If the reward asks for text, that text already shows as the viewer's chat message
   (IRC carries it), so the event line doesn't repeat it.
+- **Twitch's built-in channel-point rewards.** `Viewer redeemed Highlight My Message (100)`,
+  and the same for Send a Message in Sub-Only Mode, Unlock a Random Sub Emote, Choose an
+  Emote to Unlock and Modify a Single Emote. A built-in reward Twitch adds later shows under
+  its type's words. The viewer's message, on the two that carry one, already shows as chat.
+- **Hype trains.** One line when a train starts, `Hype Train level 1!`, and one when it ends,
+  `Hype Train ended at level 3!`. Golden Kappa and Treasure trains, and trains shared with
+  other channels, say so: `Shared Golden Kappa Train level 1!`. Progress in between isn't
+  shown; it would be a line for every contribution.
 
 Only your own channel: the one you're signed in to Twitch as on `/setup`. That channel also
 has to be a source in the panel. The lines go out as that source's lines, so **Clear** and
@@ -25,13 +33,9 @@ has to be a source in the panel. The lines go out as that source's lines, so **C
 
 ## What doesn't
 
-- **Twitch's built-in channel-point rewards** (highlight my message, unlock an emote, and the
-  like). Twitch sends those as a different event, which isn't read yet. Tracked in
-  [#134](https://github.com/IamMrCupp/duplexchat/issues/134).
 - **Anything IRC already shows.** Subs, resubs, gift subs, raids, cheers, announcements and
   the rest still come from IRC, as before. EventSub doesn't send a second copy.
-- **Hype trains.** Planned, not built. The panel's card mentions them and `/setup` already
-  asks for their permission, but nothing is shown for them yet.
+- **Hype train progress and top contributors.** Only the start and the end show.
 - **Events while it's reconnecting.** EventSub doesn't replay what it sent while the
   connection was down. Those are lost; chat isn't affected.
 
@@ -53,8 +57,8 @@ sign-in asks for everything at once and step 4 is skipped.
 | Scope | What it's for |
 |---|---|
 | `moderator:read:followers` | see new follows |
-| `channel:read:redemptions` | see channel-point redemptions |
-| `channel:read:hype_train` | hype trains, once they're built |
+| `channel:read:redemptions` | see channel-point redemptions, custom and built-in |
+| `channel:read:hype_train` | see hype trains start and end |
 
 An ordinary sign-in doesn't ask for these. Once any of them is granted, later sign-ins from
 `/setup` keep asking for all three, so signing in again doesn't quietly take them away.
@@ -97,6 +101,8 @@ The notes say what to do: `sign in to Twitch on /setup`, `add your own channel,
 twitch.tv/<you>, as a source`, `Twitch events need permissions; grant them on /setup`,
 `Twitch sign-in expired; sign in again on /setup`. When Twitch takes a permission back
 (`Twitch permission was removed; sign in again on /setup`), only that kind stops.
+Redemptions and hype trains are each two subscriptions under the hood; if only one of the
+pair stops, the note names it (`built-in rewards: …`, `hype train starts: …`).
 
 After a drop it reconnects on its own, waiting a little longer each time, up to 30 seconds.
 
@@ -107,7 +113,7 @@ server that owns sending.`
 ## On the overlay and the dock
 
 Event lines are the same system lines the overlay already shows for subs and raids, with
-one more class per kind: `ev-follow`, `ev-redemption`. A follow-flood line counts as
+one more class per kind: `ev-follow`, `ev-redemption`, `ev-hype_train`. A follow-flood line counts as
 `ev-follow`. A theme can style or hide one kind in `overlay.css`:
 
 ```css
@@ -134,6 +140,8 @@ All of it runs against local fakes on `127.0.0.1`; nothing talks to real Twitch.
 |---|---|
 | The WebSocket client: handshake, frame lengths, fragments, ping/pong, close, oversized and bad frames, stalls | `internal/ws/ws_test.go`, plus `FuzzReadFrame` |
 | Subscribing on welcome, and the follow and redemption lines byte for byte | `internal/twitchevents/client_test.go`: `TestSubscribesAndShows` |
+| Built-in channel-point rewards | `TestBuiltinRewards`, `TestBuiltinName` |
+| Hype trains: lines, train names, odd payloads, when they're subscribed, one of the pair refused or revoked | `internal/twitchevents/hype_test.go`: `TestHypeTrainSubscribesAndShows`, `TestHypeTrainNames`, `TestHypeTrainOddPayload`, `TestHypeTrainGating`, `TestHypeTrainHalfRefused`, `TestHypeTrainRevocation`, `TestHypeTrainOffDetail` |
 | Repeated and stale events dropped | `TestDuplicateAndStaleDropped`, `TestDedupRing` |
 | Follow floods | `TestFollowFlood` |
 | Missing permissions, Twitch refusing a kind, nothing subscribed | `TestPartialPermissions`, `TestNothingSubscribedGoesIdle` |
