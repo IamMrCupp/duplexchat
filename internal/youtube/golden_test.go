@@ -24,7 +24,7 @@ import (
 
 // ru → en for multichat's status text; longest first.
 var translate = [][2]string{
-	{"канал сейчас не в эфире — проверяю раз в минуту", "the channel isn't live — checking once a minute"},
+	{"канал сейчас не в эфире — проверяю каждые 15 с", "the channel isn't live — checking every 15 s"},
 	{"видео приватное или с ограничением по возрасту", "the video is private or age-restricted"},
 	{"видео недоступно (только для спонсоров?)", "the video isn't available (members only?)"},
 	{"токен чата устарел, переподключаюсь…", "chat token went stale, reconnecting…"},

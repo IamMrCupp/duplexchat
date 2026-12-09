@@ -153,6 +153,8 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		Store: vault, Endpoints: googleEndpoints(getenv("DUPLEXCHAT_GOOGLE_HTTP")), OnAuthChange: viewersStale,
 		GetViewerSource: store.YouTubeViewers, SetViewerSource: store.SetYouTubeViewers,
 	})
+	// a YouTube chat just connected, maybe to a broadcast that just started
+	chats.YouTubeLive = viewersStale
 	senders := map[string]server.Sender{"twitch": twitchSender, "youtube": youtubeSender}
 
 	// Viewer counts for the overlay's bar: Twitch through the official API
