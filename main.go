@@ -233,6 +233,14 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 			}
 			return ""
 		},
+		server: handler,
+		clear: func(platform string) {
+			if platform == "" {
+				chats.ClearAll()
+				return
+			}
+			chats.ClearPlatform(platform)
+		},
 		stdout: stdout, stderr: stderr, stop: stop,
 	})
 	if events != nil {

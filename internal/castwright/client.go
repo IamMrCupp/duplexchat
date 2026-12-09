@@ -28,6 +28,9 @@ type Options struct {
 	// SourcePlatform is a source's platform by id, "" when it's unknown.
 	SourcePlatform func(id string) string
 
+	// Controls are what the actions drive (#113); nil offers none.
+	Controls Controls
+
 	Log func(string, any) // error.log; never given a token
 	Say func(string)      // a line on stdout
 
@@ -255,13 +258,17 @@ type helloResult struct {
 	Providing []string `json:"providing"`
 }
 
-// Provides is what this build offers, by the manifest's ids.
-func Provides() (sources, docks, actions []string) {
-	return []string{"overlay"}, []string{"dock"}, nil
+// Provides is what this build offers, by the manifest's ids: the overlay,
+// the dock, and with something to drive, the actions.
+func Provides(withActions bool) (sources, docks, actions []string) {
+	if withActions {
+		actions = actionIDs
+	}
+	return []string{"overlay"}, []string{"dock"}, actions
 }
 
 func (a *Adapter) hello(ctx context.Context, conn *ws.Conn) error {
-	sources, docks, actions := Provides()
+	sources, docks, actions := Provides(a.opts.Controls != nil)
 	if err := a.call(ctx, conn, 1, "plugin.hello", helloParams{
 		ID: ID, Version: a.opts.Version, API: API, BaseURL: a.opts.BaseURL,
 		Provides: helloProvides{Sources: sources, Docks: docks, Actions: actions},
@@ -412,14 +419,9 @@ type actionCall struct {
 }
 
 type actionResult struct {
-	CallID string       `json:"call_id"`
-	Result any          `json:"result,omitempty"`
-	Error  *actionError `json:"error,omitempty"`
-}
-
-type actionError struct {
-	Code    int    `json:"code"`
-	Message string `json:"message"`
+	CallID string `json:"call_id"`
+	Result any    `json:"result,omitempty"`
+	Error  *Error `json:"error,omitempty"`
 }
 
 func (a *Adapter) action(ctx context.Context, conn *ws.Conn, data json.RawMessage) {
@@ -427,8 +429,28 @@ func (a *Adapter) action(ctx context.Context, conn *ws.Conn, data json.RawMessag
 	if json.Unmarshal(data, &c) != nil || c.CallID == "" {
 		return
 	}
-	res := actionResult{CallID: c.CallID, Error: &actionError{404, "duplexchat offers no action called " + c.Action}}
+	res := actionResult{CallID: c.CallID}
+	if !a.may("actions:provide", "") {
+		res.Error = &Error{Code: 403, Message: "duplexchat wasn't granted actions:provide"}
+	} else {
+		res.Result, res.Error = a.runSafely(ctx, c)
+	}
+	if res.Error == nil && res.Result == nil {
+		res.Result = map[string]any{}
+	}
 	a.send(ctx, conn, "plugin.action.result", res)
+}
+
+// runSafely runs an action; a panic is logged and answered as a 500, never
+// the end of duplexchat.
+func (a *Adapter) runSafely(ctx context.Context, c actionCall) (result any, failed *Error) {
+	defer func() {
+		if v := recover(); v != nil {
+			a.opts.Log("castwright:"+c.Action, v)
+			result, failed = nil, &Error{Code: 500, Message: "duplexchat failed to run " + c.Action}
+		}
+	}()
+	return runAction(ctx, a.opts.Controls, c.Action, c.Params)
 }
 
 // forward publishes the feed to the engine for as long as the connection

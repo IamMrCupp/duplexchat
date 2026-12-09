@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "chat.target.set params",
+  "description": "Choose where a platform's replies go: one of the sources chat.target.get lists for it, as picking one in the reply dock does. The choice is saved.",
+  "type": "object",
+  "required": ["platform", "source"],
+  "additionalProperties": false,
+  "properties": {
+    "platform": { "enum": ["twitch", "youtube"] },
+    "source": {
+      "description": "A source id from chat.target.get's choices.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    }
+  },
+  "examples": [{ "platform": "twitch", "source": "0a1b2c3d" }]
+}

@@ -9,6 +9,7 @@ import (
 
 	"github.com/IamMrCupp/duplexchat/internal/castwright"
 	"github.com/IamMrCupp/duplexchat/internal/hub"
+	"github.com/IamMrCupp/duplexchat/internal/server"
 )
 
 // castwrightBuilt says whether this build has Castwright plugin mode (#111).
@@ -24,6 +25,8 @@ type castwrightRun struct {
 	port           int
 	feed           *hub.Hub
 	sourcePlatform func(id string) string
+	server         *server.Server // the dock's send and reply target (#113)
+	clear          func(platform string)
 	log            func(string, any)
 	stdout, stderr io.Writer
 	stop           func() // ends the run, as a signal does
@@ -48,9 +51,18 @@ func startCastwright(ctx context.Context, r castwrightRun) (managed bool) {
 		BaseURL:        fmt.Sprintf("http://127.0.0.1:%d", r.port),
 		Feed:           r.feed,
 		SourcePlatform: r.sourcePlatform,
+		Controls:       controls{r.server, r.clear},
 		Log:            r.log,
 		Say:            func(line string) { fmt.Fprintln(r.stdout, "  "+line) },
 		Shutdown:       r.stop,
 	})
 	return s.Mode == castwright.Managed
 }
+
+// controls are the dock's controls, for Castwright's actions.
+type controls struct {
+	*server.Server
+	clear func(platform string)
+}
+
+func (c controls) Clear(platform string) { c.clear(platform) }
