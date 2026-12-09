@@ -42,6 +42,9 @@ func main() {
 }
 
 func run(args []string, getenv func(string) string, stdout, stderr io.Writer) int {
+	t0 := time.Now()
+	stage := func(n string) { fmt.Fprintf(stderr, "STAGE %s %dms\n", n, time.Since(t0).Milliseconds()) }
+	stage("start")
 	flags := flag.NewFlagSet("duplexchat", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	showVersion := flags.Bool("version", false, "print the version and exit")
@@ -59,18 +62,23 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		fmt.Fprintln(stderr, "Can't find the app folder:", err)
 		return 1
 	}
+	stage("appdir")
 	fontsDir := filepath.Join(dir, "fonts")
 	os.MkdirAll(fontsDir, 0o755) // the user drops fonts in here; failing is fine
 	log := applog.NewTo(filepath.Join(dir, "error.log"), stderr)
+	stage("log")
 	cfgPath := filepath.Join(dir, "config.json")
 	cfg := config.Load(cfgPath)
 	// tokens and client secrets: secrets.json beside config.json, owner-only.
 	// One copy per folder sends; a second one still reads chat (two sharing
 	// single-use refresh tokens would sign each other out).
+	stage("config")
 	vault := secrets.New(filepath.Join(dir, "secrets.json"), secrets.Options{Log: log.Write})
+	stage("vault")
 	sendLock := secrets.AcquireSendLock(dir, os.Getpid(), nil)
 	defer sendLock.Release()
 
+	stage("lock")
 	port, err := server.Port(cfg.Port)
 	if err != nil {
 		log.Write("listen", err)
@@ -82,6 +90,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		return 1
 	}
 
+	stage("listen")
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	var counts *viewers.Counts // set below; the feed's first page asks it
@@ -121,6 +130,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 			events.Kick()
 		}
 	}
+	stage("store")
 	twitchSender := twitchsend.New(twitchsend.Options{
 		Store: vault, ClientID: store.TwitchClientID, SetClientID: store.SetTwitchClientID,
 		IDBase: twitchHTTP, APIBase: twitchHTTP,
@@ -141,6 +151,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		chats.SetTwitchEventsStatus("offline", elsewhere)
 		chats.TwitchEventsChanged = func([]string) { chats.SetTwitchEventsStatus("offline", elsewhere) }
 	}
+	stage("twitchsend")
 	youtubeSender := youtubesend.New(youtubesend.Options{
 		Store: vault, Endpoints: googleEndpoints(getenv("DUPLEXCHAT_GOOGLE_HTTP")), OnAuthChange: viewersStale,
 		GetViewerSource: store.YouTubeViewers, SetViewerSource: store.SetYouTubeViewers,
@@ -178,6 +189,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		OnChange: func(c hub.ViewerCounts) { feed.Viewers(c) },
 	})
 
+	stage("counts")
 	handler := server.New(server.Options{
 		Port:         actual,
 		Token:        gate.NewToken(),
@@ -208,6 +220,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 	})
 	srv := &http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second}
 
+	stage("handler")
 	var notes []string
 	if !sendLock.Held {
 		notes = append(notes, sendLock.Reason)

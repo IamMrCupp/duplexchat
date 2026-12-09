@@ -101,11 +101,12 @@ func startIn(t *testing.T, dir string, env ...string) *instance {
 	for time.Now().Before(deadline) {
 		if m := dockLine.FindStringSubmatch(a.out.String()); m != nil {
 			fmt.Sscan(m[1], &a.port)
+			t.Logf("banner after %v: %s", time.Since(deadline.Add(-10*time.Second)), stages(a.out.String()))
 			return a
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
-	t.Fatalf("no banner in 10 s:\n%s", a.out.String())
+	t.Fatalf("no banner in 10 s:\n%s\nexited: %v", a.out.String(), a.cmd.ProcessState)
 	return nil
 }
 
@@ -887,4 +888,14 @@ func TestYouTubeClientGoesToSecretsAndThePanelKeepsSlash(t *testing.T) {
 	if strings.Contains(a.out.String(), "FAKE_") {
 		t.Fatalf("output: %s", a.out.String())
 	}
+}
+
+func stages(s string) string {
+	var out []string
+	for _, l := range strings.Split(s, "\n") {
+		if strings.HasPrefix(l, "STAGE ") {
+			out = append(out, strings.TrimPrefix(l, "STAGE "))
+		}
+	}
+	return strings.Join(out, ", ")
 }
