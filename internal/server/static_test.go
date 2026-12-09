@@ -21,6 +21,7 @@ var testPages = fstest.MapFS{
 	"dock-logic.js":      {Data: []byte("dock-logic")},
 	"viewer-bar.js":      {Data: []byte("viewer-bar")},
 	"overlay-options.js": {Data: []byte("overlay-options")},
+	"setup-logic.js":     {Data: []byte("setup-logic")},
 	"favicon.svg":        {Data: []byte("<svg/>")},
 	"secret.txt":         {Data: []byte("never served")},
 }
@@ -45,6 +46,7 @@ func TestStaticRoutes(t *testing.T) {
 		{"/dock-logic.js", "dock-logic", js},
 		{"/viewer-bar.js", "viewer-bar", js},
 		{"/overlay-options.js", "overlay-options", js},
+		{"/setup-logic.js", "setup-logic", js},
 		{"/favicon.svg", "<svg/>", svg},
 	}
 	h := New(Options{Pages: testPages})
