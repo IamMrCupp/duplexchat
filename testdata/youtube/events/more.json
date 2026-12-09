@@ -1,0 +1,7 @@
+[[
+ {"addChatItemAction": {"item": {"liveChatPaidMessageRenderer": {"id": "ChwKGkNQX1N1cGVyQ2hhdDE", "timestampUsec": "1765224000123456", "message": {"runs": [{"text": "for the flux budget"}]}, "purchaseAmountText": {"simpleText": "PLN 20.00"}, "authorName": {"simpleText": "@fluxpen"}, "authorExternalChannelId": "UCx9b0zW2c4n6m8p0r2t4v6x"}}}},
+ {"addChatItemAction": {"item": {"liveChatPaidMessageRenderer": {"id": "ChwKGkNQX1N1cGVyQ2hhdDI", "timestampUsec": "1765224001000000", "purchaseAmountText": {"simpleText": "₩1,000"}, "authorName": {"simpleText": "@seoulfan"}, "authorExternalChannelId": "UCseoulseoulseoulseoul01"}}}},
+ {"addChatItemAction": {"item": {"liveChatPaidMessageRenderer": {"id": "ChwKGkNQX1N1cGVyQ2hhdDM", "timestampUsec": "1765224002000000", "purchaseAmountText": {"simpleText": "$1,234.50"}, "authorName": {"simpleText": "@whale"}, "authorExternalChannelId": "UCwhalewhalewhalewhale01"}}}},
+ {"addChatItemAction": {"item": {"liveChatPaidMessageRenderer": {"id": "ChwKGkNQX1N1cGVyQ2hhdDQ", "timestampUsec": "1765224003000000", "purchaseAmountText": {"simpleText": "a lot"}, "authorName": {"simpleText": "@odd"}, "authorExternalChannelId": "UCoddoddoddoddoddoddodd1"}}}},
+ {"addChatItemAction": {"item": {"liveChatTextMessageRenderer": {"id": "ChwKGkNQX0NoYXQx", "timestampUsec": "1765224004000000", "message": {"runs": [{"text": "plain chat"}]}, "authorName": {"simpleText": "@chatter"}, "authorExternalChannelId": "UCchatterchatterchatter1"}}}}
+]]

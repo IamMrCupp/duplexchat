@@ -30,14 +30,15 @@ type castwrightRun struct {
 	sourcePlatform func(id string) string
 	server         *server.Server // the dock's send and reply target (#113)
 	clear          func(platform string)
+	wantCounts     func()
 	log            func(string, any)
 	stdout, stderr io.Writer
 	stop           func()
 }
 
-func startCastwright(_ context.Context, r castwrightRun) bool {
+func startCastwright(_ context.Context, r castwrightRun) (managed bool, counting func() bool) {
 	if r.flags.On || r.getenv("CASTWRIGHT_PLUGIN_TOKEN_FILE") != "" {
 		fmt.Fprintln(r.stderr, "Castwright mode is off: this build of duplexchat leaves it out (nocastwright).")
 	}
-	return false
+	return false, func() bool { return false }
 }

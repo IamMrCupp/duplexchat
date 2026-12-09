@@ -1,0 +1,192 @@
+[
+  {
+    "line": "tw:eeee0001-0000-0000-0000-000000000001",
+    "event": {
+      "platform_id": "eeee0001-0000-0000-0000-000000000001",
+      "at": "2025-12-08T20:00:00Z",
+      "platform": "twitch",
+      "kind": "sub",
+      "user": {
+        "id": "22222",
+        "login": "newsub",
+        "display": "NewSub"
+      },
+      "amount": {
+        "count": 1,
+        "tier": "Tier 1"
+      },
+      "usd_cents": 499
+    }
+  },
+  {
+    "line": "tw:eeee0001-0000-0000-0000-000000000002",
+    "event": {
+      "platform_id": "eeee0001-0000-0000-0000-000000000002",
+      "at": "2025-12-08T20:00:01Z",
+      "platform": "twitch",
+      "kind": "resub",
+      "user": {
+        "id": "22223",
+        "login": "loyalsub",
+        "display": "LoyalSub"
+      },
+      "amount": {
+        "count": 1,
+        "tier": "Tier 1"
+      },
+      "message": "fourteen months",
+      "usd_cents": 499
+    }
+  },
+  {
+    "line": "tw:eeee0001-0000-0000-0000-000000000003",
+    "event": {
+      "platform_id": "eeee0001-0000-0000-0000-000000000003",
+      "at": "2025-12-08T20:00:02Z",
+      "platform": "twitch",
+      "kind": "resub",
+      "user": {
+        "id": "22224",
+        "login": "bigspender",
+        "display": "BigSpender"
+      },
+      "amount": {
+        "count": 1,
+        "tier": "Tier 3"
+      },
+      "usd_cents": 2499
+    }
+  },
+  {
+    "line": "tw:eeee0001-0000-0000-0000-000000000004",
+    "event": {
+      "platform_id": "eeee0001-0000-0000-0000-000000000004",
+      "at": "2025-12-08T20:00:03Z",
+      "platform": "twitch",
+      "kind": "gift",
+      "user": {
+        "id": "22225",
+        "login": "gifter",
+        "display": "Gifter"
+      },
+      "amount": {
+        "count": 5,
+        "tier": "Tier 1"
+      },
+      "usd_cents": 2495,
+      "gifter_total": 50
+    }
+  },
+  {
+    "line": "tw:eeee0001-0000-0000-0000-000000000005",
+    "event": {
+      "platform_id": "eeee0001-0000-0000-0000-000000000005:to",
+      "at": "2025-12-08T20:00:03.1Z",
+      "platform": "twitch",
+      "kind": "sub",
+      "user": {
+        "id": "33331",
+        "login": "lucky",
+        "display": "Lucky"
+      },
+      "amount": {
+        "count": 1,
+        "tier": "Tier 1"
+      },
+      "gifted": true
+    }
+  },
+  {
+    "line": "tw:eeee0001-0000-0000-0000-000000000006",
+    "event": {
+      "platform_id": "eeee0001-0000-0000-0000-000000000006",
+      "at": "2025-12-08T20:00:04Z",
+      "platform": "twitch",
+      "kind": "gift",
+      "user": {
+        "id": "22226",
+        "login": "onegift",
+        "display": "OneGift"
+      },
+      "amount": {
+        "count": 1,
+        "tier": "Tier 2"
+      },
+      "usd_cents": 999
+    }
+  },
+  {
+    "line": "tw:eeee0001-0000-0000-0000-000000000006",
+    "event": {
+      "platform_id": "eeee0001-0000-0000-0000-000000000006:to",
+      "at": "2025-12-08T20:00:04Z",
+      "platform": "twitch",
+      "kind": "sub",
+      "user": {
+        "id": "33332",
+        "login": "chosen",
+        "display": "Chosen"
+      },
+      "amount": {
+        "count": 1,
+        "tier": "Tier 2"
+      },
+      "gifted": true,
+      "gift_platform_id": "eeee0001-0000-0000-0000-000000000006"
+    }
+  },
+  {
+    "line": "tw:eeee0001-0000-0000-0000-000000000007",
+    "event": {
+      "platform_id": "eeee0001-0000-0000-0000-000000000007",
+      "at": "2025-12-08T20:00:05Z",
+      "platform": "twitch",
+      "kind": "gift",
+      "user": {
+        "display": "Anonymous",
+        "anonymous": true
+      },
+      "amount": {
+        "count": 2,
+        "tier": "Tier 1"
+      },
+      "usd_cents": 998
+    }
+  },
+  {
+    "line": "tw:eeee0001-0000-0000-0000-000000000008",
+    "event": {
+      "platform_id": "eeee0001-0000-0000-0000-000000000008",
+      "at": "2025-12-08T20:00:06Z",
+      "platform": "twitch",
+      "kind": "raid",
+      "user": {
+        "id": "22227",
+        "login": "raider",
+        "display": "Raider"
+      },
+      "amount": {
+        "viewers": 42
+      }
+    }
+  },
+  {
+    "line": "tw:eeee0001-0000-0000-0000-000000000009",
+    "event": {
+      "platform_id": "eeee0001-0000-0000-0000-000000000009",
+      "at": "2025-12-08T20:00:07Z",
+      "platform": "twitch",
+      "kind": "cheer",
+      "user": {
+        "id": "22228",
+        "login": "cheerer",
+        "display": "Cheerer"
+      },
+      "amount": {
+        "bits": 150
+      },
+      "message": "Cheer100 Cheer50 nice fix",
+      "usd_cents": 150
+    }
+  }
+]

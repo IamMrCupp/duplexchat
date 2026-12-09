@@ -10,7 +10,7 @@ import (
 // Event is the typed side of a stream event line: what a machine reads
 // while the overlay shows the English "system" text beside it. Its JSON is
 // Castwright's StreamEvent (castwright-core stream_events.rs, #214) without
-// the fields only the engine sets (id, usd_cents, ack, hidden,
+// the fields only the engine sets (id, gift_of, ack, hidden,
 // message_removed), so a Castwright adapter (#112) passes it on as is.
 // Empty optional fields are left out, as serde's skip_serializing_if does.
 type Event struct {
@@ -21,8 +21,13 @@ type Event struct {
 	User        EventUser `json:"user"`
 	Amount      Amount    `json:"amount,omitempty"`
 	Message     string    `json:"message,omitempty"`      // the viewer's own text
+	UsdCents    *uint64   `json:"usd_cents,omitempty"`    // a rough value in US cents, for goals and sorting
 	GifterTotal *uint64   `json:"gifter_total,omitempty"` // Twitch's cumulative_total, when given
-	Test        bool      `json:"test,omitempty"`         // a fake event: shown, never counted
+	// Gifted is a sub or membership someone else gave User; GiftPlatformID
+	// is the gift's own PlatformID, when it's known.
+	Gifted         bool   `json:"gifted,omitempty"`
+	GiftPlatformID string `json:"gift_platform_id,omitempty"`
+	Test           bool   `json:"test,omitempty"` // a fake event: shown, never counted
 }
 
 // EventUser is who did it: only these fields, nothing else from a payload.

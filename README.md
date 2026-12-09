@@ -326,7 +326,8 @@ Behaviour is meant to be identical — that's the point of the port. What isn't:
   cheers still come from IRC. See [docs/TWITCH-EVENTS.md](docs/TWITCH-EVENTS.md).
 - **Castwright plugin mode.** duplexchat can also run as a plugin for
   [Castwright](https://github.com/castwright/castwright) and feed its chat
-  stream. It's off unless Castwright starts duplexchat or you pass
+  stream, and its stream events and YouTube viewer count when the engine
+  picks duplexchat for them. It's off unless Castwright starts duplexchat or you pass
   `--castwright`, and nothing on the OBS side changes. It speaks Castwright
   plugin API **v1**. See [docs/CASTWRIGHT.md](docs/CASTWRIGHT.md).
 - **English throughout**, including the comments in the page sources.

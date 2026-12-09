@@ -1,0 +1,250 @@
+[
+  {
+    "line": "yt:S1",
+    "event": {
+      "platform_id": "S1",
+      "at": "2026-12-08T20:00:00Z",
+      "platform": "youtube",
+      "kind": "super_chat",
+      "user": {
+        "id": "UCrichrichrichrichrichri1",
+        "display": "Rich Viewer"
+      },
+      "amount": {
+        "micros": 5000000,
+        "currency": "USD"
+      },
+      "message": "great stream 😀",
+      "usd_cents": 500
+    }
+  },
+  {
+    "line": "yt:S2",
+    "event": {
+      "platform_id": "S2",
+      "at": "2026-12-08T20:00:00Z",
+      "platform": "youtube",
+      "kind": "super_chat",
+      "user": {
+        "id": "UCquietrichquietrichqui1",
+        "display": "Quiet Rich"
+      },
+      "amount": {
+        "micros": 10000000,
+        "currency": "EUR"
+      }
+    }
+  },
+  {
+    "line": "yt:K1",
+    "event": {
+      "platform_id": "K1",
+      "at": "2026-12-08T20:00:00Z",
+      "platform": "youtube",
+      "kind": "super_sticker",
+      "user": {
+        "id": "UCstickerstickersticker01",
+        "display": "Sticker Fan"
+      },
+      "amount": {
+        "micros": 2790000,
+        "currency": "CAD"
+      }
+    }
+  },
+  {
+    "line": "yt:K2",
+    "event": {
+      "platform_id": "K2",
+      "at": "2026-12-08T20:00:00Z",
+      "platform": "youtube",
+      "kind": "super_sticker",
+      "user": {
+        "id": "UCbadstickerbadstickerba",
+        "display": "Bad Sticker"
+      }
+    }
+  },
+  {
+    "line": "yt:MB1",
+    "event": {
+      "platform_id": "MB1",
+      "at": "2026-12-08T20:00:00Z",
+      "platform": "youtube",
+      "kind": "member_milestone",
+      "user": {
+        "id": "UCloyalloyalloyalloyal01",
+        "display": "Loyal Member"
+      },
+      "amount": {
+        "count": 1,
+        "tier": "Repair Crew"
+      },
+      "message": "six months already :yt:"
+    }
+  },
+  {
+    "line": "yt:MB2",
+    "event": {
+      "platform_id": "MB2",
+      "at": "2026-12-08T20:00:00Z",
+      "platform": "youtube",
+      "kind": "member",
+      "user": {
+        "id": "UCnewmembernewmembernew1",
+        "display": "New Member"
+      },
+      "amount": {
+        "count": 1,
+        "tier": "Repair Crew"
+      }
+    }
+  },
+  {
+    "line": "yt:MB3",
+    "event": {
+      "platform_id": "MB3",
+      "at": "2026-12-08T20:00:00Z",
+      "platform": "youtube",
+      "kind": "member",
+      "user": {
+        "id": "UCsimplememberSimplemem1",
+        "display": "Simple Member"
+      },
+      "amount": {
+        "count": 1
+      }
+    }
+  },
+  {
+    "line": "yt:MB4",
+    "event": {
+      "platform_id": "MB4",
+      "at": "2026-12-08T20:00:00Z",
+      "platform": "youtube",
+      "kind": "member",
+      "user": {
+        "id": "UCbarememberbarememberb1",
+        "display": "Bare Member"
+      },
+      "amount": {
+        "count": 1
+      }
+    }
+  },
+  {
+    "line": "yt:G1",
+    "event": {
+      "platform_id": "G1",
+      "at": "2026-12-08T20:00:00Z",
+      "platform": "youtube",
+      "kind": "member_gift",
+      "user": {
+        "id": "UCgiftergiftergiftergif1",
+        "display": "Generous One"
+      },
+      "amount": {
+        "count": 5,
+        "tier": "Repair Crew"
+      }
+    }
+  },
+  {
+    "line": "yt:RANDOM",
+    "event": {
+      "at": "2026-12-08T20:00:00Z",
+      "platform": "youtube",
+      "kind": "member_gift",
+      "user": {
+        "id": "UCnoidgifternoidgifterno",
+        "display": "No Id Gifter"
+      },
+      "amount": {
+        "count": 1
+      }
+    }
+  },
+  {
+    "line": "yt:GR1",
+    "event": {
+      "platform_id": "GR1",
+      "at": "2026-12-08T20:00:00Z",
+      "platform": "youtube",
+      "kind": "member",
+      "user": {
+        "id": "UCluckyluckyluckylucky01",
+        "display": "Lucky Viewer"
+      },
+      "amount": {
+        "count": 1
+      },
+      "gifted": true
+    }
+  },
+  {
+    "line": "yt:ChwKGkNQX1N1cGVyQ2hhdDE",
+    "event": {
+      "platform_id": "ChwKGkNQX1N1cGVyQ2hhdDE",
+      "at": "2025-12-08T20:00:00.123Z",
+      "platform": "youtube",
+      "kind": "super_chat",
+      "user": {
+        "id": "UCx9b0zW2c4n6m8p0r2t4v6x",
+        "display": "@fluxpen"
+      },
+      "amount": {
+        "micros": 20000000,
+        "currency": "PLN"
+      },
+      "message": "for the flux budget"
+    }
+  },
+  {
+    "line": "yt:ChwKGkNQX1N1cGVyQ2hhdDI",
+    "event": {
+      "platform_id": "ChwKGkNQX1N1cGVyQ2hhdDI",
+      "at": "2025-12-08T20:00:01Z",
+      "platform": "youtube",
+      "kind": "super_chat",
+      "user": {
+        "id": "UCseoulseoulseoulseoul01",
+        "display": "@seoulfan"
+      },
+      "amount": {
+        "micros": 1000000000,
+        "currency": "KRW"
+      }
+    }
+  },
+  {
+    "line": "yt:ChwKGkNQX1N1cGVyQ2hhdDM",
+    "event": {
+      "platform_id": "ChwKGkNQX1N1cGVyQ2hhdDM",
+      "at": "2025-12-08T20:00:02Z",
+      "platform": "youtube",
+      "kind": "super_chat",
+      "user": {
+        "id": "UCwhalewhalewhalewhale01",
+        "display": "@whale"
+      },
+      "amount": {
+        "micros": 1234500000,
+        "currency": "USD"
+      },
+      "usd_cents": 123450
+    }
+  },
+  {
+    "line": "yt:ChwKGkNQX1N1cGVyQ2hhdDQ",
+    "event": {
+      "platform_id": "ChwKGkNQX1N1cGVyQ2hhdDQ",
+      "at": "2025-12-08T20:00:03Z",
+      "platform": "youtube",
+      "kind": "super_chat",
+      "user": {
+        "id": "UCoddoddoddoddoddoddodd1",
+        "display": "@odd"
+      }
+    }
+  }
+]

@@ -365,14 +365,28 @@ func (r *Reader) privmsg(m Line) {
 		action = true
 		text = text[8 : len(text)-1]
 	}
+	id := r.msgID(m, "")
 	r.H.Message([]app.Field{
-		{Key: "id", Value: r.msgID(m, "")},
+		{Key: "id", Value: id},
 		{Key: "kind", Value: "chat"},
 		{Key: "author", Value: r.author(m)},
 		{Key: "parts", Value: buildParts(text, m.Tags, r.extMap())},
 		{Key: "action", Value: action},
 		{Key: "firstMsg", Value: m.Tags["first-msg"] == "1"},
 	})
+	if m.Cmd == "PRIVMSG" {
+		r.events(m, id)
+	}
+}
+
+// events reports a line's stream events, typed, if anyone listens.
+func (r *Reader) events(m Line, line string) {
+	if r.H.Event == nil {
+		return
+	}
+	for _, e := range ircEvents(m, line, r.Now()) {
+		r.H.Event(e.line, e.ev)
+	}
 }
 
 func (r *Reader) usernotice(m Line) {
@@ -383,12 +397,14 @@ func (r *Reader) usernotice(m Line) {
 		}
 		return
 	}
+	id := r.msgID(m, "")
+	defer r.events(m, id)
 	if !usernoticeSystem[msgID] {
 		return
 	}
 	if sys := m.Tags["system-msg"]; sys != "" {
 		r.H.Message([]app.Field{
-			{Key: "id", Value: r.msgID(m, "")},
+			{Key: "id", Value: id},
 			{Key: "kind", Value: "system"},
 			{Key: "author", Value: r.author(m)},
 			{Key: "parts", Value: []app.Part{}},
