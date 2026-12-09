@@ -13,6 +13,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"sync"
 	"sync/atomic"
 	"time"
 )
@@ -57,15 +58,25 @@ type client struct {
 	gone chan struct{}
 }
 
+// listener is a Listen subscriber: it gets each frame's JSON, without the
+// SSE framing, the history or the heartbeats.
+type listener struct {
+	out  chan []byte
+	gone chan struct{}
+}
+
 // Hub is the feed. Create it with New and start it with Run.
 type Hub struct {
 	opts    Options
 	cmds    chan func()
+	done    chan struct{} // closed when Run returns
 	history []Msg
 	sources any
 	viewers any
 	clients map[*client]struct{}
 	n       atomic.Int32
+
+	listeners map[*listener]struct{}
 }
 
 // New returns a hub with no history, no sources and no viewer counts.
@@ -79,9 +90,12 @@ func New(opts Options) *Hub {
 	return &Hub{
 		opts:    opts,
 		cmds:    make(chan func()),
+		done:    make(chan struct{}),
 		sources: []any{},
 		viewers: NoViewers,
 		clients: map[*client]struct{}{},
+
+		listeners: map[*listener]struct{}{},
 	}
 }
 
@@ -89,43 +103,72 @@ func New(opts Options) *Hub {
 func (h *Hub) Run(ctx context.Context) {
 	tick := time.NewTicker(h.opts.Heartbeat)
 	defer tick.Stop()
+	defer close(h.done)
 	for {
 		select {
 		case <-ctx.Done():
 			for c := range h.clients {
 				h.drop(c)
 			}
+			for l := range h.listeners {
+				h.unlisten(l)
+			}
 			return
 		case f := <-h.cmds:
 			f()
 		case <-tick.C:
-			h.send([]byte(":hb\n\n"))
+			h.sendClients([]byte(":hb\n\n"))
 		}
 	}
 }
 
-// do runs f on the hub's goroutine and waits for it.
+// do runs f on the hub's goroutine and waits for it. Once Run has
+// returned, f doesn't run and do returns at once.
 func (h *Hub) do(f func()) {
 	done := make(chan struct{})
-	h.cmds <- func() { f(); close(done) }
+	select {
+	case h.cmds <- func() { f(); close(done) }:
+	case <-h.done:
+		return
+	}
 	<-done
 }
 
+// frame is v as JSON, the payload of one SSE frame.
 func frame(v any) []byte {
 	var buf bytes.Buffer
-	buf.WriteString("data: ")
 	enc := json.NewEncoder(&buf)
 	enc.SetEscapeHTML(false)
 	if err := enc.Encode(v); err != nil {
 		panic(err) // only for values that can't be JSON, which is a bug
 	}
 	buf.Truncate(buf.Len() - 1) // Encode's newline
-	buf.WriteString("\n\n")
 	return buf.Bytes()
 }
 
-// send queues a frame for every client, dropping any whose queue is full.
-func (h *Hub) send(f []byte) {
+// sse wraps a frame's JSON as a "data:" line.
+func sse(payload []byte) []byte {
+	out := make([]byte, 0, len(payload)+8)
+	out = append(out, "data: "...)
+	out = append(out, payload...)
+	return append(out, '\n', '\n')
+}
+
+// send queues a frame's JSON for every listener and, as SSE, for every
+// client, dropping any whose queue is full.
+func (h *Hub) send(payload []byte) {
+	for l := range h.listeners {
+		select {
+		case l.out <- payload:
+		default:
+			h.unlisten(l)
+		}
+	}
+	h.sendClients(sse(payload))
+}
+
+// sendClients queues raw SSE bytes for every client.
+func (h *Hub) sendClients(f []byte) {
 	for c := range h.clients {
 		select {
 		case c.out <- f:
@@ -164,7 +207,7 @@ func (h *Hub) Publish(m Msg) {
 		if over := len(h.history) - HistoryCap; over > 0 {
 			h.history = append([]Msg(nil), h.history[over:]...)
 		}
-		h.send(append(append([]byte("data: "), m.JSON...), '\n', '\n'))
+		h.send(m.JSON)
 	})
 }
 
@@ -255,6 +298,42 @@ func (h *Hub) CurrentViewers() any {
 	return out
 }
 
+func (h *Hub) unlisten(l *listener) {
+	if _, ok := h.listeners[l]; !ok {
+		return
+	}
+	delete(h.listeners, l)
+	close(l.gone)
+}
+
+// Listen subscribes to the feed from inside the program: every frame a page
+// would get after its hello (messages, removals, clears, status, viewer
+// counts), as JSON, in order. A listener isn't a page: it isn't counted in
+// Clients, gets no history and no heartbeats. Like a page, one that falls
+// buffer frames behind is dropped rather than slowing the feed: gone is
+// closed then, and it may Listen again. stop ends it.
+func (h *Hub) Listen(buffer int) (frames <-chan []byte, gone <-chan struct{}, stop func()) {
+	if buffer <= 0 {
+		buffer = h.opts.Buffer
+	}
+	l := &listener{out: make(chan []byte, buffer), gone: make(chan struct{})}
+	added := false
+	h.do(func() { h.listeners[l] = struct{}{}; added = true })
+	if !added { // the hub has stopped
+		close(l.gone)
+	}
+	var once sync.Once
+	return l.out, l.gone, func() {
+		once.Do(func() {
+			select {
+			case <-l.gone:
+			default:
+				h.do(func() { h.unlisten(l) })
+			}
+		})
+	}
+}
+
 // Clients is how many pages are connected.
 func (h *Hub) Clients() int { return int(h.n.Load()) }
 
@@ -263,12 +342,12 @@ func (h *Hub) hello() []byte {
 	for i, m := range h.history {
 		hist[i] = m.JSON
 	}
-	return frame(struct {
+	return sse(frame(struct {
 		Type    string            `json:"type"`
 		History []json.RawMessage `json:"history"`
 		Sources any               `json:"sources"`
 		Viewers any               `json:"viewers"`
-	}{"hello", hist, h.sources, h.viewers})
+	}{"hello", hist, h.sources, h.viewers}))
 }
 
 // ServeHTTP is GET /events.

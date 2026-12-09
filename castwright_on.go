@@ -1,0 +1,56 @@
+//go:build !nocastwright
+
+package main
+
+import (
+	"context"
+	"fmt"
+	"io"
+
+	"github.com/IamMrCupp/duplexchat/internal/castwright"
+	"github.com/IamMrCupp/duplexchat/internal/hub"
+)
+
+// castwrightBuilt says whether this build has Castwright plugin mode (#111).
+const castwrightBuilt = true
+
+// castwrightFlags are the command line's say.
+type castwrightFlags = castwright.Flags
+
+// castwrightRun is what main hands the adapter.
+type castwrightRun struct {
+	flags          castwrightFlags
+	getenv         func(string) string
+	port           int
+	feed           *hub.Hub
+	sourcePlatform func(id string) string
+	log            func(string, any)
+	stdout, stderr io.Writer
+	stop           func() // ends the run, as a signal does
+}
+
+// startCastwright starts the adapter if the engine started this copy or
+// --castwright asks for it. managed says whether the engine owns the
+// process, so a stop has to be quick.
+func startCastwright(ctx context.Context, r castwrightRun) (managed bool) {
+	s, err := castwright.Resolve(r.getenv, r.flags)
+	if err != nil {
+		fmt.Fprintln(r.stderr, "Castwright mode is off:", err)
+		r.log("castwright", err)
+		return false
+	}
+	if s.Mode == castwright.Off {
+		return false
+	}
+	castwright.Start(ctx, castwright.Options{
+		Settings:       s,
+		Version:        castwright.PluginVersion(version),
+		BaseURL:        fmt.Sprintf("http://127.0.0.1:%d", r.port),
+		Feed:           r.feed,
+		SourcePlatform: r.sourcePlatform,
+		Log:            r.log,
+		Say:            func(line string) { fmt.Fprintln(r.stdout, "  "+line) },
+		Shutdown:       r.stop,
+	})
+	return s.Mode == castwright.Managed
+}
