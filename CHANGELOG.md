@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.7.0](https://github.com/IamMrCupp/duplexchat/compare/v1.6.1...v1.7.0) (2026-12-09)
+
+
+### Features
+
+* **twitchevents:** hype train begin and end ([efae4c6](https://github.com/IamMrCupp/duplexchat/commit/efae4c622502d6893a369fc62ee87fefc87cd421))
+
+
+### Bug Fixes
+
+* **secrets:** wait out another copy's rename or read on Windows ([8c26d5f](https://github.com/IamMrCupp/duplexchat/commit/8c26d5fd3a8dd0909ca75374ca2028c55b40201d))
+* **setup:** list the event permissions on the Twitch card ([5a0c6a3](https://github.com/IamMrCupp/duplexchat/commit/5a0c6a3451d778d76bdc18b12d92720a1d9f6ca1))
+
 ## [1.6.1](https://github.com/IamMrCupp/duplexchat/compare/v1.6.0...v1.6.1) (2026-12-08)
 
 
