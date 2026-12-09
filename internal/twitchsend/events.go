@@ -9,6 +9,8 @@ package twitchsend
 //	channel.hype_train.begin / .end v2                   channel:read:hype_train
 //	channel.poll.begin / .end v1                         channel:read:polls
 //	channel.prediction.begin / .lock / .end v1           channel:read:predictions
+//	channel.shoutout.receive v1                          moderator:read:shoutouts
+//	channel.charity_campaign.donate v1                   channel:read:charity
 //	  https://dev.twitch.tv/docs/eventsub/eventsub-subscription-types/
 //
 // As with stream info, an ordinary sign-in doesn't ask for them. They are
@@ -17,7 +19,8 @@ package twitchsend
 // from /setup doesn't quietly take them away.
 //
 // EventsScopes, the default kinds' scopes, are always asked for together.
-// The kinds that are off unless turned on one by one (polls, predictions)
+// The kinds that are off unless turned on one by one (polls, predictions,
+// shoutouts, charity donations)
 // add their scope only while they're on, so nobody is asked for a
 // permission they never wanted.
 //
@@ -47,6 +50,8 @@ var EventKindScopes = []struct{ Kind, Scope string }{
 	{"hype_train", "channel:read:hype_train"},
 	{"poll", "channel:read:polls"},
 	{"prediction", "channel:read:predictions"},
+	{"shoutout", "moderator:read:shoutouts"},
+	{"charity", "channel:read:charity"},
 }
 
 // wantedEventsScopes is what the sign-in should hold for Twitch events:
