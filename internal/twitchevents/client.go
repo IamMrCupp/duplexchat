@@ -357,6 +357,8 @@ var subs = []sub{
 	{kind: app.KindPrediction, typ: "channel.prediction.begin", version: "1", scope: "channel:read:predictions", label: "predictions", part: "prediction starts"},
 	{kind: app.KindPrediction, typ: "channel.prediction.lock", version: "1", scope: "channel:read:predictions", label: "predictions", part: "prediction locks"},
 	{kind: app.KindPrediction, typ: "channel.prediction.end", version: "1", scope: "channel:read:predictions", label: "predictions", part: "prediction ends"},
+	{kind: app.KindShoutout, typ: "channel.shoutout.receive", version: "1", scope: "moderator:read:shoutouts", label: "shoutouts", moderator: true},
+	{kind: app.KindCharity, typ: "channel.charity_campaign.donate", version: "1", scope: "channel:read:charity", label: "charity donations"},
 	{kind: app.KindAdBreak, typ: "channel.ad_break.begin", version: "1", scope: "channel:read:ads", label: "ad breaks"},
 }
 

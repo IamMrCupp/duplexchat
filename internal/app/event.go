@@ -63,6 +63,7 @@ const (
 const (
 	KindPoll       = "poll"
 	KindPrediction = "prediction"
+	KindShoutout   = "shoutout"
 	KindAdBreak    = "ad_break"
 )
 

@@ -240,9 +240,10 @@ Append them to the overlay URL, joined with `&`, for example
 | `events=follow,redemption` | show only these Twitch event lines; `events=none` hides them all. Chat, subs and raids always show. Default: every kind except ad breaks |
 
 **Twitch event lines** (follows, channel-point redemptions, hype trains
-starting and ending, and polls, predictions and ad breaks if you tick them)
-are system lines with one extra class per kind — `ev-follow`, `ev-redemption`,
-`ev-hype_train`, `ev-poll`, `ev-prediction`, `ev-ad_break` — on the overlay
+starting and ending, and polls, predictions, shoutouts, charity donations and
+ad breaks if you tick them) are system lines with one extra class per kind —
+`ev-follow`, `ev-redemption`, `ev-hype_train`, `ev-poll`, `ev-prediction`,
+`ev-shoutout`, `ev-charity`, `ev-ad_break` — on the overlay
 and the dock, so `overlay.css` can style or hide one kind. The dock takes the
 same `events=` filter: `/dock?events=redemption`. Turning them on and what they
 show: [docs/TWITCH-EVENTS.md](docs/TWITCH-EVENTS.md).
@@ -322,7 +323,8 @@ Behaviour is meant to be identical — that's the point of the port. What isn't:
   started, and moves over. A link to one video still means that video.
 - **Twitch events.** Follows, channel-point redemptions and hype trains on
   your own channel show as lines in the chat, read from Twitch's EventSub, and
-  polls, predictions and ad breaks too if you tick them. IRC doesn't
+  polls, predictions, shoutouts, charity donations and ad breaks too if you
+  tick them. IRC doesn't
   carry them, so multichat never showed them. Off until you turn it on in the
   panel, and it needs one more sign-in for the permissions. Subs, raids and
   cheers still come from IRC. See [docs/TWITCH-EVENTS.md](docs/TWITCH-EVENTS.md).

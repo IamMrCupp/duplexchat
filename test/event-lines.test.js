@@ -92,6 +92,18 @@ test('polls and predictions: their own classes, shown by default, filtered by na
   assert.equal(EL.shows(EL.filter(q('events=prediction'), 'overlay'), poll), false);
 });
 
+test('shoutouts and charity: their own classes, shown by default on both', () => {
+  const so = { id: 'tw:es:s1', kind: 'system', system: 'Shoutout from Friendly!', event: { kind: 'shoutout' } };
+  const ch = { id: 'tw:es:c1', kind: 'system', system: 'Viewer donated 5.00 USD to Water.org', event: { kind: 'charity', amount: { micros: 5000000, currency: 'USD' } } };
+  assert.equal(EL.className(so), 'ev-shoutout');
+  assert.equal(EL.className(ch), 'ev-charity');
+  for (const where of ['overlay', 'dock']) {
+    assert.ok(EL.shows(EL.filter(q(''), where), so));
+    assert.ok(EL.shows(EL.filter(q(''), where), ch));
+  }
+  assert.equal(EL.shows(EL.filter(q('events=charity'), 'overlay'), so), false);
+});
+
 test('ad breaks as the server sends them: dock by default, overlay only when named', () => {
   const ad2 = { id: 'tw:es:a1', kind: 'system', system: 'Ad break: 1 min 30 s', author: { name: 'Ad break' }, event: { platform_id: 'a1', platform: 'twitch', kind: 'ad_break', user: { display: '' } } };
   assert.equal(EL.className(ad2), 'ev-ad_break');
