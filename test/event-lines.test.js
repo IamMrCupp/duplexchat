@@ -103,3 +103,11 @@ test('shoutouts and charity: their own classes, shown by default on both', () =>
   }
   assert.equal(EL.shows(EL.filter(q('events=charity'), 'overlay'), so), false);
 });
+
+test('ad breaks as the server sends them: dock by default, overlay only when named', () => {
+  const ad2 = { id: 'tw:es:a1', kind: 'system', system: 'Ad break: 1 min 30 s', author: { name: 'Ad break' }, event: { platform_id: 'a1', platform: 'twitch', kind: 'ad_break', user: { display: '' } } };
+  assert.equal(EL.className(ad2), 'ev-ad_break');
+  assert.equal(EL.shows(EL.filter(q(''), 'overlay'), ad2), false);
+  assert.ok(EL.shows(EL.filter(q(''), 'dock'), ad2));
+  assert.ok(EL.shows(EL.filter(q('events=ad_break,follow'), 'overlay'), ad2));
+});

@@ -64,6 +64,7 @@ const (
 	KindPoll       = "poll"
 	KindPrediction = "prediction"
 	KindShoutout   = "shoutout"
+	KindAdBreak    = "ad_break"
 )
 
 var castwrightKinds = map[string]bool{

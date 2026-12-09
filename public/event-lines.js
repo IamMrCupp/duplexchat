@@ -8,7 +8,8 @@
   else root.EventLines = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   // Kinds the overlay leaves out unless ?events= names them: things for the
-  // streamer, not the viewers. The dock shows them.
+  // streamer, not the viewers. The dock shows them. Ad breaks: the viewers
+  // are watching the ads already.
   const DOCK_ONLY = ['ad_break'];
 
   // A line built from many follows at once ("+37 new followers") carries no

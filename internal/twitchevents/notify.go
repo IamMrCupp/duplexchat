@@ -67,6 +67,8 @@ func (c *Client) handle(w want, data []byte, live map[string]bool) {
 		c.shoutout(w, id, env.Payload.Event)
 	case "channel.charity_campaign.donate":
 		c.charity(w, id, env.Payload.Event)
+	case "channel.ad_break.begin":
+		c.adBreak(w, id, env.Payload.Event)
 	}
 }
 

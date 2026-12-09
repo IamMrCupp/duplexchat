@@ -14,6 +14,7 @@
     'channel:read:predictions': 'see predictions start, lock and end',
     'moderator:read:shoutouts': 'see shoutouts other channels give you',
     'channel:read:charity': 'see donations to your charity campaign',
+    'channel:read:ads': 'see when an ad break starts',
   };
 
   function eventLine(s, how) { return `${s} — ${EVENT_SCOPES[s] || 'Twitch events'} on your own channel, ${how}`; }
