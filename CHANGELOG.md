@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.1](https://github.com/castwright/duplexchat/compare/v1.11.0...v1.11.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **twitchevents:** say when a ticked kind is missing its permission ([1181459](https://github.com/castwright/duplexchat/commit/1181459674490db3964b389f76e7ca4550ed51a7))
+
 ## [1.11.0](https://github.com/castwright/duplexchat/compare/v1.10.1...v1.11.0) (2026-12-09)
 
 
