@@ -59,6 +59,12 @@ const (
 	KindDonation        = "donation"
 )
 
+// duplexchat's own kinds: shown in its overlay and dock, not forwarded.
+const (
+	KindPoll       = "poll"
+	KindPrediction = "prediction"
+)
+
 var castwrightKinds = map[string]bool{
 	KindFollow: true, KindSub: true, KindResub: true, KindGift: true, KindCheer: true,
 	KindSuperChat: true, KindSuperSticker: true, KindMember: true, KindMemberMilestone: true,

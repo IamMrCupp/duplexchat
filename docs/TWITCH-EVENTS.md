@@ -1,7 +1,7 @@
 # Twitch events
 
 Anonymous IRC gives you chat, subs, raids and cheers. It never tells you about follows,
-channel-point redemptions or hype trains. Twitch events fills that gap: duplexchat reads them from
+channel-point redemptions, hype trains, polls or predictions. Twitch events fills that gap: duplexchat reads them from
 [EventSub](https://dev.twitch.tv/docs/eventsub/) over a WebSocket and shows them as lines in
 the chat, on the overlay and in the dock.
 
@@ -21,6 +21,12 @@ This isn't in multichat. It's off until you turn it on, and chat works the same 
   `Hype Train ended at level 3!`. Golden Kappa and Treasure trains, and trains shared with
   other channels, say so: `Shared Golden Kappa Train level 1!`. Progress in between isn't
   shown; it would be a line for every contribution.
+- **Polls** (off unless you tick them). One line when a poll starts, with its choices:
+  `Poll: Pizza tonight? — Yes / No`. One when it ends: `Poll ended: Pizza tonight? — Yes
+  won with 12 votes`, or `Yes and No tied with 6 votes`, or `no votes`.
+- **Predictions** (off unless you tick them). One line when a prediction starts, with its
+  outcomes, one when betting locks (`Prediction locked: Win this round?`), and one when it
+  ends: `Prediction ended: Win this round? — Yes won`, or `Prediction canceled: …`.
 
 Only your own channel: the one you're signed in to Twitch as on `/setup`. That channel also
 has to be a source in the panel. The lines go out as that source's lines, so **Clear** and
@@ -36,6 +42,7 @@ has to be a source in the panel. The lines go out as that source's lines, so **C
 - **Anything IRC already shows.** Subs, resubs, gift subs, raids, cheers, announcements and
   the rest still come from IRC, as before. EventSub doesn't send a second copy.
 - **Hype train progress and top contributors.** Only the start and the end show.
+- **Poll and prediction progress.** No line per vote, no running totals, no top predictors.
 - **Events while it's reconnecting.** EventSub doesn't replay what it sent while the
   connection was down. Those are lost; chat isn't affected.
 
@@ -44,13 +51,17 @@ has to be a source in the panel. The lines go out as that source's lines, so **C
 1. Sign in to Twitch on **http://127.0.0.1:3131/setup**, if you haven't
    ([SETUP-SENDING.md](SETUP-SENDING.md#twitch) has the steps).
 2. Add your own channel as a source in the panel, if it isn't one.
-3. In the panel's **Twitch events** card, press **Turn on**.
+3. In the panel's **Twitch events** card, press **Turn on**. A row of boxes appears, one
+   per kind. Follows, redemptions and hype trains start ticked; tick **Polls** or
+   **Predictions** if you want those too.
 4. Go back to `/setup`. The Twitch section now says the events need more permissions and
    shows **Grant event permissions**. Press it: it's the same device-code sign-in again,
-   this time asking for three more scopes. Approve the code.
+   this time asking for the scopes of the kinds you ticked. Approve the code.
 
 The card should go to **on**. If you sign in with events already turned on, the first
-sign-in asks for everything at once and step 4 is skipped.
+sign-in asks for everything at once and step 4 is skipped. Ticking another kind later means
+one more trip to `/setup` for its permission; until then the card's note says
+`polls: needs permission on /setup` and the other kinds carry on.
 
 ### The permissions
 
@@ -59,11 +70,15 @@ sign-in asks for everything at once and step 4 is skipped.
 | `moderator:read:followers` | see new follows |
 | `channel:read:redemptions` | see channel-point redemptions, custom and built-in |
 | `channel:read:hype_train` | see hype trains start and end |
+| `channel:read:polls` | see polls start and end; asked for only while polls are ticked |
+| `channel:read:predictions` | see predictions start, lock and end; asked for only while predictions are ticked |
 
-An ordinary sign-in doesn't ask for these. Once any of them is granted, later sign-ins from
-`/setup` keep asking for all three, so signing in again doesn't quietly take them away.
-**Sign out** forgets them; while events are on, the next sign-in from `/setup` asks for them
-again.
+An ordinary sign-in doesn't ask for these. The first three are asked for together. Polls and
+predictions add theirs only while they're ticked, so nobody is asked for a permission they
+didn't want. Once any of them is granted, later sign-ins from `/setup` keep asking for every
+one that's granted, even for a kind you've unticked since, so signing in again doesn't
+quietly take them away. **Sign out** forgets them; while events are on, the next sign-in
+from `/setup` asks for them again.
 
 ### In `config.json`
 
@@ -74,11 +89,14 @@ The card writes `twitchEvents` to `config.json`. You can set it by hand too:
 ```
 
 `true` is the default kinds: `follow`, `redemption` and `hype_train`. A list turns on only
-those:
+those, and is what the card's boxes write:
 
 ```json
-"twitchEvents": ["redemption"]
+"twitchEvents": ["redemption", "poll", "prediction"]
 ```
+
+The kinds are `follow`, `redemption`, `hype_train`, `poll` and `prediction`. Unticking every
+box is the same as turning the card off.
 
 Turning the card off removes the key. Turning it on again keeps a list that's already there.
 Names it doesn't know are kept, so a newer version's kinds survive a save by an older one.
@@ -101,8 +119,9 @@ The notes say what to do: `sign in to Twitch on /setup`, `add your own channel,
 twitch.tv/<you>, as a source`, `Twitch events need permissions; grant them on /setup`,
 `Twitch sign-in expired; sign in again on /setup`. When Twitch takes a permission back
 (`Twitch permission was removed; sign in again on /setup`), only that kind stops.
-Redemptions and hype trains are each two subscriptions under the hood; if only one of the
-pair stops, the note names it (`built-in rewards: …`, `hype train starts: …`).
+Redemptions, hype trains, polls and predictions are each two or three subscriptions under
+the hood; if only one of them stops, the note names it (`built-in rewards: …`, `hype train
+starts: …`, `prediction locks: …`).
 
 After a drop it reconnects on its own, waiting a little longer each time, up to 30 seconds.
 
@@ -113,7 +132,8 @@ server that owns sending.`
 ## On the overlay and the dock
 
 Event lines are the same system lines the overlay already shows for subs and raids, with
-one more class per kind: `ev-follow`, `ev-redemption`, `ev-hype_train`. A follow-flood line counts as
+one more class per kind: `ev-follow`, `ev-redemption`, `ev-hype_train`, `ev-poll`,
+`ev-prediction`. A follow-flood line counts as
 `ev-follow`. A theme can style or hide one kind in `overlay.css`:
 
 ```css
@@ -130,7 +150,9 @@ No `events=` shows every kind. Chat, subs and raids always show; the filter only
 event lines.
 
 Each line also carries an `event` object (`kind`, `at`, `user`, `platform_id`) for anything
-that reads the feed. A follow-flood line doesn't have one.
+that reads the feed. A follow-flood line doesn't have one. Poll and prediction lines have
+one, but Castwright doesn't know those kinds, so they aren't sent to it
+([CASTWRIGHT.md](CASTWRIGHT.md)).
 
 ## Tests
 
@@ -142,6 +164,8 @@ All of it runs against local fakes on `127.0.0.1`; nothing talks to real Twitch.
 | Subscribing on welcome, and the follow and redemption lines byte for byte | `internal/twitchevents/client_test.go`: `TestSubscribesAndShows` |
 | Built-in channel-point rewards | `TestBuiltinRewards`, `TestBuiltinName` |
 | Hype trains: lines, train names, odd payloads, when they're subscribed, one of the pair refused or revoked | `internal/twitchevents/hype_test.go`: `TestHypeTrainSubscribesAndShows`, `TestHypeTrainNames`, `TestHypeTrainOddPayload`, `TestHypeTrainGating`, `TestHypeTrainHalfRefused`, `TestHypeTrainRevocation`, `TestHypeTrainOffDetail` |
+| Polls and predictions: lines byte for byte, endings (winner, tie, no votes, stopped early, canceled), archived ends skipped, off unless ticked, one kind's permission missing | `internal/twitchevents/polls_test.go`: `TestPollsAndPredictionsSubscribeAndShow`, `TestPollAndPredictionEndings`, `TestPollsAndPredictionsGating` |
+| Each kind subscribes with the scope the sign-in asks for | `internal/twitchevents/scopes_test.go`: `TestScopesMatchTheSignIn` |
 | Repeated and stale events dropped | `TestDuplicateAndStaleDropped`, `TestDedupRing` |
 | Follow floods | `TestFollowFlood` |
 | Missing permissions, Twitch refusing a kind, nothing subscribed | `TestPartialPermissions`, `TestNothingSubscribedGoesIdle` |
@@ -152,9 +176,10 @@ All of it runs against local fakes on `127.0.0.1`; nothing talks to real Twitch.
 | Rate limits | `TestRateLimited`, `TestRateLimitedTooLong` |
 | A panic or a bad event loses one line, not the session | `TestPanicInHandlerIsContained`, `TestInvalidEventShowsWithoutObject` |
 | Trouble with events never stops chat | `internal/twitchevents/isolation_test.go`: `TestEventSubTroubleNeverStopsChat`, `TestNoImportOfTheChatReader` |
-| The scopes: when they're asked for, kept, reported | `internal/twitchsend/events_test.go` |
+| The scopes: when they're asked for, kept, reported; a ticked kind asks for its own | `internal/twitchsend/events_test.go`, incl. `TestEventsAnOptInKindAsksForItsOwnScope` |
+| The panel has a box per kind; `/setup` explains every scope | `events_test.go`: `TestEventKindsOnThePanelAndSetup`; `test/setup-logic.test.js` |
 | `twitchEvents` in `config.json` | `internal/config/config_test.go`: `TestTwitchEventKinds`, `TestTwitchEventsLoadAndSave`; `internal/sources/store_test.go`: `TestTwitchEventsSurviveSaves` |
-| The panel card and its route | `internal/app/events_test.go`, `internal/server/events_test.go` |
+| The panel card, its per-kind boxes and its route | `internal/app/events_test.go`, `internal/server/events_test.go`, `internal/sources/store_test.go` |
 | The `event` object | `internal/app/event_test.go`, goldens in `testdata/events/` |
 | The real binary: subscribes and shows a follow; a second copy stays out | `events_test.go`: `TestTwitchEventsFromTheBinary` |
 | `ev-<kind>` classes and the `events=` filter | `test/event-lines.test.js` (`node --test`) |

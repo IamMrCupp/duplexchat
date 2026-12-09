@@ -345,12 +345,18 @@ type sub struct {
 // subs are the types this version can show, by config.json's kind names.
 // Hype trains are begin and end only: progress fires on every
 // contribution, too chatty for a chat overlay. v1 of both is deprecated.
+// Polls and predictions skip progress for the same reason.
 var subs = []sub{
 	{kind: app.KindFollow, typ: "channel.follow", version: "2", scope: "moderator:read:followers", label: "follows", moderator: true},
 	{kind: app.KindRedemption, typ: "channel.channel_points_custom_reward_redemption.add", version: "1", scope: "channel:read:redemptions", label: "redemptions", part: "custom rewards"},
 	{kind: app.KindRedemption, typ: "channel.channel_points_automatic_reward_redemption.add", version: "2", scope: "channel:read:redemptions", label: "redemptions", part: "built-in rewards"},
 	{kind: app.KindHypeTrain, typ: "channel.hype_train.begin", version: "2", scope: "channel:read:hype_train", label: "hype trains", part: "hype train starts"},
 	{kind: app.KindHypeTrain, typ: "channel.hype_train.end", version: "2", scope: "channel:read:hype_train", label: "hype trains", part: "hype train ends"},
+	{kind: app.KindPoll, typ: "channel.poll.begin", version: "1", scope: "channel:read:polls", label: "polls", part: "poll starts"},
+	{kind: app.KindPoll, typ: "channel.poll.end", version: "1", scope: "channel:read:polls", label: "polls", part: "poll ends"},
+	{kind: app.KindPrediction, typ: "channel.prediction.begin", version: "1", scope: "channel:read:predictions", label: "predictions", part: "prediction starts"},
+	{kind: app.KindPrediction, typ: "channel.prediction.lock", version: "1", scope: "channel:read:predictions", label: "predictions", part: "prediction locks"},
+	{kind: app.KindPrediction, typ: "channel.prediction.end", version: "1", scope: "channel:read:predictions", label: "predictions", part: "prediction ends"},
 }
 
 var subByKind, subByType = func() (map[string][]sub, map[string]sub) {

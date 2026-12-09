@@ -285,3 +285,59 @@ func TestAuthorizedPassesTheCallsOwnErrorBack(t *testing.T) {
 		t.Fatal("a network error signed me out")
 	}
 }
+
+// Kinds that are off unless turned on one by one (polls, predictions) add
+// their own permission only while they're on; one turned off again keeps
+// what was granted, and /setup names only what's wanted and missing.
+func TestEventsAnOptInKindAsksForItsOwnScope(t *testing.T) {
+	f := newFake(t, 1)
+	kinds := []string{"follow", "redemption", "hype_train"}
+	r := makeSender(t, f, func(o *Options) { o.EventKinds = func() []string { return kinds } })
+	s := r.sender
+	signIn(t, s)
+	signInForEvents(t, s)
+	if got := f.deviceScopes(); got[1] != chatAndEvents {
+		t.Fatalf("defaults asked for %q", got[1])
+	}
+	st := state(t, s)
+	if st["eventsScopes"] != EventsScopes || st["eventsWanted"] != true {
+		t.Fatalf("state %v", st)
+	}
+
+	kinds = []string{"follow", "poll", "prediction"}
+	if got := s.MissingEventsScopes(); !reflect.DeepEqual(got, []string{"channel:read:polls", "channel:read:predictions"}) {
+		t.Fatalf("missing %v", got)
+	}
+	st = state(t, s)
+	if st["eventsScopes"] != EventsScopes+" channel:read:polls channel:read:predictions" || st["hasEventsScopes"] != false {
+		t.Fatalf("state %v", st)
+	}
+	setup(t, s, "signin", `{"events":true}`)
+	waitFor(t, "the poll scopes", s.hasEventsScopes)
+	if got := f.deviceScopes(); got[2] != chatAndEvents+" channel:read:polls channel:read:predictions" {
+		t.Fatalf("asked for %q", got[2])
+	}
+
+	// predictions off: not wanted, but a sign-in keeps the permission
+	kinds = []string{"poll"}
+	if got := strings.Join(s.wantedEventsScopes(), " "); got != EventsScopes+" channel:read:polls" {
+		t.Fatalf("wanted %q", got)
+	}
+	setup(t, s, "signin", "{}")
+	if got := f.deviceScopes(); got[3] != chatAndEvents+" channel:read:polls channel:read:predictions" {
+		t.Fatalf("asked for %q", got[3])
+	}
+	if got := state(t, s)["heldEventsScopes"]; !reflect.DeepEqual(got, []any{"moderator:read:followers", "channel:read:redemptions", "channel:read:hype_train", "channel:read:polls", "channel:read:predictions"}) {
+		t.Fatalf("held %v", got)
+	}
+
+	// unknown kinds ask for nothing; a panic is everything off
+	kinds = []string{"something_new"}
+	if got := strings.Join(s.wantedEventsScopes(), " "); got != EventsScopes {
+		t.Fatalf("wanted %q", got)
+	}
+	s = makeSender(t, f, func(o *Options) { o.EventKinds = func() []string { panic("boom") } }).sender
+	if state(t, s)["eventsWanted"] != false || strings.Join(s.wantedEventsScopes(), " ") != EventsScopes {
+		t.Fatal("a panicking EventKinds wasn't contained")
+	}
+}

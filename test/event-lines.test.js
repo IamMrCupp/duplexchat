@@ -81,3 +81,13 @@ test('filter: none hides event lines and nothing else', () => {
     assert.ok(EL.shows(f, sub));
   }
 });
+
+test('polls and predictions: their own classes, shown by default, filtered by name', () => {
+  const poll = { id: 'tw:es:p1', kind: 'system', system: 'Poll: Pizza? — Yes / No', event: { kind: 'poll' } };
+  const pred = { id: 'tw:es:p2', kind: 'system', system: 'Prediction locked: Win?', event: { kind: 'prediction' } };
+  assert.equal(EL.className(poll), 'ev-poll');
+  assert.equal(EL.className(pred), 'ev-prediction');
+  assert.ok(EL.shows(EL.filter(q(''), 'overlay'), poll));
+  assert.ok(EL.shows(EL.filter(q('events=prediction'), 'overlay'), pred));
+  assert.equal(EL.shows(EL.filter(q('events=prediction'), 'overlay'), poll), false);
+});

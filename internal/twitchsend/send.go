@@ -77,6 +77,11 @@ type Options struct {
 	// say when the sign-in lacks their permissions. nil: off. A panic in it
 	// is contained.
 	EventsWanted func() bool
+	// EventKinds is the kinds of Twitch events turned on, so a sign-in asks
+	// for their permissions. When set, it also decides EventsWanted (any
+	// kind on). nil: only the default kinds' permissions. A panic in it is
+	// contained.
+	EventKinds func() []string
 
 	IDBase, APIBase string // "" → https://id.twitch.tv, https://api.twitch.tv
 	Now             func() time.Time
@@ -210,6 +215,13 @@ func (s *Sender) SetupState(int) *jsjson.Object {
 		missingAny[i] = m
 	}
 	wanted := s.eventsWanted()
+	wantedEvents := s.wantedEventsScopes()
+	held := []any{}
+	for _, e := range EventKindScopes {
+		if s.hasScope(e.Scope) {
+			held = append(held, e.Scope)
+		}
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var p any
@@ -217,8 +229,8 @@ func (s *Sender) SetupState(int) *jsjson.Object {
 		p = ok("userCode", s.pending.userCode, "verificationUri", s.pending.verificationURI, "expiresAt", s.pending.expiresAt)
 	}
 	return ok("clientId", s.o.ClientID(), "scopes", Scopes, "infoScope", InfoScope,
-		"hasInfoScope", has, "eventsScopes", EventsScopes, "hasEventsScopes", events,
-		"missingEventsScopes", missingAny, "eventsWanted", wanted,
+		"hasInfoScope", has, "eventsScopes", strings.Join(wantedEvents, " "), "hasEventsScopes", events,
+		"missingEventsScopes", missingAny, "heldEventsScopes", held, "eventsWanted", wanted,
 		"pending", p, "pendingError", s.pendingError)
 }
 
@@ -306,7 +318,7 @@ func (s *Sender) startDeviceFlow(ctx context.Context, body *jsjson.Object) (*ser
 		scopes += " " + InfoScope
 	}
 	if events, _ := body.Get("events"); events == true || s.hasAnyEventsScope() {
-		scopes += " " + EventsScopes
+		scopes += " " + strings.Join(s.askEventsScopes(), " ")
 	}
 	s.mu.Lock()
 	s.stopPending()

@@ -622,6 +622,7 @@ func TestUnknownActionAndScopes(t *testing.T) {
 	want := map[string]any{"clientId": clientID, "scopes": "user:write:chat", "infoScope": "channel:manage:broadcast", "hasInfoScope": false,
 		"eventsScopes": EventsScopes, "hasEventsScopes": false, "eventsWanted": false,
 		"missingEventsScopes": []any{"moderator:read:followers", "channel:read:redemptions", "channel:read:hype_train"},
+		"heldEventsScopes":    []any{},
 		"pending":             nil, "pendingError": ""}
 	if !reflect.DeepEqual(st, want) {
 		t.Fatalf("setup state: %v", st)

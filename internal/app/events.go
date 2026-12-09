@@ -41,6 +41,20 @@ func (a *App) SetTwitchEvents(on bool) TwitchEventsState {
 	return a.TwitchEvents()
 }
 
+// SetTwitchEventKinds is the panel's per-kind switches: the same as
+// SetTwitchEvents, with the kinds named. None is off.
+func (a *App) SetTwitchEventKinds(kinds []string) TwitchEventsState {
+	saved := a.Store.SetTwitchEventKinds(kinds)
+	a.mu.Lock()
+	a.evState, a.evDetail = "", ""
+	changed := a.TwitchEventsChanged
+	a.mu.Unlock()
+	if changed != nil {
+		changed(saved)
+	}
+	return a.TwitchEvents()
+}
+
 // SetTwitchEventsStatus is the events reader's status line. While events
 // are off it's kept but not shown.
 func (a *App) SetTwitchEventsStatus(state, detail string) {

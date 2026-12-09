@@ -45,6 +45,19 @@ func TestTwitchEventsCard(t *testing.T) {
 	if heard[1] != nil {
 		t.Fatalf("off told %#v, want nil", heard[1])
 	}
+
+	// the per-kind switches: the kinds named, a fresh status, the reader told
+	a.SetTwitchEventsStatus("error", "old")
+	heard = nil
+	if got := fmt.Sprintf("%+v", a.SetTwitchEventKinds([]string{"follow", "poll"})); got != "{On:true Kinds:[follow poll] State:offline Detail:not running}" {
+		t.Fatalf("kinds = %s", got)
+	}
+	if got := a.SetTwitchEventKinds(nil); got.On || got.State != "off" {
+		t.Fatalf("no kinds = %+v", got)
+	}
+	if got := fmt.Sprint(heard); got != "[[follow poll] []]" {
+		t.Fatalf("TwitchEventsChanged heard %s", got)
+	}
 }
 
 // The events reader publishes through the Twitch source reading the

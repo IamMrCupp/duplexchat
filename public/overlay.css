@@ -202,7 +202,8 @@ img.badge { border-radius: 3px; }
    in the overlay URL picks kinds without touching the CSS. For example:
      .msg.ev-follow { color: #a970ff; }
      .msg.ev-redemption { display: none; }
-     .msg.ev-hype_train { font-weight: bold; } */
+     .msg.ev-hype_train { font-weight: bold; }
+   Polls and predictions, when ticked in the panel: .ev-poll, .ev-prediction */
 
 /* --- Super Chat / Super Sticker --- */
 .msg.super {

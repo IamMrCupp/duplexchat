@@ -50,3 +50,15 @@ test('signed out: says what Sign in will ask for', () => {
   assert.match(line, /^Asks Twitch for these permissions: user:write:chat /);
   for (const s of EVENTS) assert.ok(line.includes(s), s);
 });
+
+test('a permission held for a kind that is off now is still listed', () => {
+  const line = L.twitchPermissions({ ...base, missingEventsScopes: [], heldEventsScopes: [...EVENTS, 'channel:read:predictions'] });
+  assert.ok(line.includes('channel:read:predictions — see predictions start, lock and end'));
+  assert.ok(line.includes('see new follows'));
+});
+
+test('signed out with polls on: the sign-in asks for their permission too', () => {
+  const line = L.twitchPermissions({ ...base, signedIn: false, hasInfoScope: false, eventsWanted: true, eventsScopes: [...EVENTS, 'channel:read:polls'].join(' ') });
+  assert.match(line, /^Asks Twitch for these permissions: /);
+  assert.ok(line.includes('channel:read:polls — see polls start and end on your own channel, for Twitch events'));
+});
