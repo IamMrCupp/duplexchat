@@ -243,7 +243,8 @@ Append them to the overlay URL, joined with `&`, for example
 starting and ending) are system lines with one extra class per kind —
 `ev-follow`, `ev-redemption`, `ev-hype_train` — on the overlay
 and the dock, so `overlay.css` can style or hide one kind. The dock takes the
-same `events=` filter: `/dock?events=redemption`.
+same `events=` filter: `/dock?events=redemption`. Turning them on and what they
+show: [docs/TWITCH-EVENTS.md](docs/TWITCH-EVENTS.md).
 
 **Custom fonts**: drop a `.ttf` / `.otf` / `.woff` / `.woff2` into the `fonts`
 folder; the family name is the file name without the extension:
@@ -318,6 +319,11 @@ Behaviour is meant to be identical — that's the point of the port. What isn't:
   empty chat even after the channel went live on another broadcast. duplexchat
   looks at `/live` again once a minute while the chat it's reading hasn't
   started, and moves over. A link to one video still means that video.
+- **Twitch events.** Follows, channel-point redemptions and hype trains on
+  your own channel show as lines in the chat, read from Twitch's EventSub. IRC doesn't
+  carry them, so multichat never showed them. Off until you turn it on in the
+  panel, and it needs one more sign-in for the permissions. Subs, raids and
+  cheers still come from IRC. See [docs/TWITCH-EVENTS.md](docs/TWITCH-EVENTS.md).
 - **English throughout**, including the comments in the page sources.
 - **No Node.** One executable per platform, nothing to install, no runtime
   folder, no start scripts — `--window` replaces `start-window.*`.
@@ -351,7 +357,7 @@ node --test
 
 The Go suite needs no network — it starts its own fake Twitch, YouTube and
 Google servers on loopback. `node --test` runs the pages' own logic (dock, stream
-info, overlay options, viewer bar) from `test/`, as multichat does; Node is
+info, overlay options, viewer bar, event lines) from `test/`, as multichat does; Node is
 needed for that and nothing else.
 
 ## Limitations
