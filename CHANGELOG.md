@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.11.0](https://github.com/castwright/duplexchat/compare/v1.10.1...v1.11.0) (2026-12-09)
+
+
+### Features
+
+* **twitchevents:** ad break notice on the dock ([575b45c](https://github.com/castwright/duplexchat/commit/575b45c445c90c6473a62c3144a31921f545a1ab))
+* **twitchevents:** polls and predictions ([7b9169e](https://github.com/castwright/duplexchat/commit/7b9169ee2e2bf77d9ec9639192af1fcfcd430b69))
+* **twitchevents:** shoutouts received and charity donations ([501658a](https://github.com/castwright/duplexchat/commit/501658a060054b1b9f7b58c0de43cdd91c359a77))
+
 ## [1.10.1](https://github.com/IamMrCupp/duplexchat/compare/v1.10.0...v1.10.1) (2026-12-09)
 
 
