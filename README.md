@@ -324,6 +324,11 @@ Behaviour is meant to be identical — that's the point of the port. What isn't:
   carry them, so multichat never showed them. Off until you turn it on in the
   panel, and it needs one more sign-in for the permissions. Subs, raids and
   cheers still come from IRC. See [docs/TWITCH-EVENTS.md](docs/TWITCH-EVENTS.md).
+- **Castwright plugin mode.** duplexchat can also run as a plugin for
+  [Castwright](https://github.com/castwright/castwright) and feed its chat
+  stream. It's off unless Castwright starts duplexchat or you pass
+  `--castwright`, and nothing on the OBS side changes. It speaks Castwright
+  plugin API **v1**. See [docs/CASTWRIGHT.md](docs/CASTWRIGHT.md).
 - **English throughout**, including the comments in the page sources.
 - **No Node.** One executable per platform, nothing to install, no runtime
   folder, no start scripts — `--window` replaces `start-window.*`.

@@ -54,6 +54,51 @@ jobs:
           go-version-file: go.mod
       - run: go test ./...
 
+  # The OBS path without Castwright plugin mode compiled in (#111): every
+  # test passes in a build that leaves the adapter out.
+  nocastwright:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: go vet -tags nocastwright ./...
+      - run: go test -race -tags nocastwright ./...
+
+  # Castwright's own conformance suite (castwright-plugin-fake,
+  # castwright/castwright#240) against the binary, started the way the engine
+  # starts a plugin. The fake is built from a pinned commit until it has
+  # released binaries; move CASTWRIGHT_REF on when the plugin API changes.
+  castwright-conformance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CASTWRIGHT_REF: 30340fc097ecfd8b85c148547d177977695f6a7a
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: castwright/castwright
+          ref: ${{ env.CASTWRIGHT_REF }}
+          path: .castwright
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: .castwright
+          key: plugin-fake
+      - name: Build castwright-plugin-fake
+        working-directory: .castwright
+        run: cargo build --release --locked -p castwright-plugin-fake
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Conformance
+        env:
+          CASTWRIGHT_PLUGIN_FAKE: ${{ github.workspace }}/.castwright/target/release/castwright-plugin-fake
+        run: go test -run 'TestCastwright' -v .
+
   build:
     runs-on: ubuntu-latest
     strategy:

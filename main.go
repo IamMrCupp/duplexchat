@@ -46,6 +46,10 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 	flags.SetOutput(stderr)
 	showVersion := flags.Bool("version", false, "print the version and exit")
 	openWindow := flags.Bool("window", false, "open the control panel in an app window")
+	var cw castwrightFlags
+	flags.BoolVar(&cw.On, "castwright", false, "connect to a Castwright engine as a plugin (attached; the engine sets this up itself when it starts duplexchat)")
+	flags.StringVar(&cw.API, "castwright-api", "", "the Castwright engine's address (default http://127.0.0.1:4466)")
+	flags.StringVar(&cw.TokenFile, "castwright-token-file", "", "the file holding the plugin token Castwright's plugin manager made for duplexchat")
 	if err := flags.Parse(args); err != nil {
 		return 2
 	}
@@ -82,7 +86,10 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		return 1
 	}
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	sigCtx, stopSignals := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stopSignals()
+	// stop ends the run as a signal does: Castwright's plugin.shutdown uses it
+	ctx, stop := context.WithCancel(sigCtx)
 	defer stop()
 	var counts *viewers.Counts // set below; the feed's first page asks it
 	feed := hub.New(hub.Options{OnFirstClient: func() {
@@ -214,6 +221,20 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 	}
 	fmt.Fprint(stdout, server.Banner(actual, server.LANOrigins(cfg.Host, actual), notes))
 	chats.Start()
+	// Castwright plugin mode (#111): off unless the engine started this copy
+	// or --castwright asks. It only reads the feed; nothing above knows it.
+	managed := startCastwright(ctx, castwrightRun{
+		flags: cw, getenv: getenv, port: actual, feed: feed, log: log.Write,
+		sourcePlatform: func(id string) string {
+			for _, e := range store.List() {
+				if e.ID == id {
+					return e.Platform
+				}
+			}
+			return ""
+		},
+		stdout: stdout, stderr: stderr, stop: stop,
+	})
 	if events != nil {
 		go events.Run(ctx)
 	}
@@ -240,7 +261,12 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 			return 1
 		}
 	case <-ctx.Done():
-		shutdown, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		// Castwright gives a plugin 2 s from plugin.shutdown to exit
+		grace := 2 * time.Second
+		if managed {
+			grace = time.Second
+		}
+		shutdown, cancel := context.WithTimeout(context.Background(), grace)
 		defer cancel()
 		srv.Shutdown(shutdown) // the feed's streams end when ctx does
 	}

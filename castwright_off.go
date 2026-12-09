@@ -1,0 +1,40 @@
+//go:build nocastwright
+
+package main
+
+import (
+	"context"
+	"fmt"
+	"io"
+
+	"github.com/IamMrCupp/duplexchat/internal/hub"
+)
+
+// castwrightBuilt says whether this build has Castwright plugin mode (#111).
+// This one was built with -tags nocastwright and leaves it out.
+const castwrightBuilt = false
+
+// castwrightFlags matches castwright.Flags, so the flags still parse.
+type castwrightFlags struct {
+	On        bool
+	API       string
+	TokenFile string
+}
+
+type castwrightRun struct {
+	flags          castwrightFlags
+	getenv         func(string) string
+	port           int
+	feed           *hub.Hub
+	sourcePlatform func(id string) string
+	log            func(string, any)
+	stdout, stderr io.Writer
+	stop           func()
+}
+
+func startCastwright(_ context.Context, r castwrightRun) bool {
+	if r.flags.On || r.getenv("CASTWRIGHT_PLUGIN_TOKEN_FILE") != "" {
+		fmt.Fprintln(r.stderr, "Castwright mode is off: this build of duplexchat leaves it out (nocastwright).")
+	}
+	return false
+}
