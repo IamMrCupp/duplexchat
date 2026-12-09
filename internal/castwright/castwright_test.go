@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/IamMrCupp/duplexchat/internal/castwright/castwrighttest"
-	"github.com/IamMrCupp/duplexchat/internal/hub"
+	"github.com/castwright/duplexchat/internal/castwright/castwrighttest"
+	"github.com/castwright/duplexchat/internal/hub"
 )
 
 const secret = "cw-plugin-token-do-not-print-0123456789"

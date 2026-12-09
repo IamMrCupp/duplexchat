@@ -34,7 +34,7 @@ Twitch permissions the sign-in holds.
 
 - Rewrite the server in Go. The pages in `public/` stay HTML, CSS and
   browser JavaScript.
-- New standalone repository, `IamMrCupp/duplexchat`, public, not a GitHub fork.
+- New standalone repository, `castwright/duplexchat`, public, not a GitHub fork.
 - MIT license, with megarohas's copyright notice kept beside Aaron's.
 - The reason for Go is distribution: one small static executable per platform,
   with the pages embedded, replacing the Node single-executable build chain.
@@ -218,7 +218,7 @@ byte-order-mark handling and the port fallback do not, so they need new tests.
 On the machine where Claude Code runs:
 
 ```bash
-git clone https://github.com/IamMrCupp/duplexchat ~/Code/duplexchat
+git clone https://github.com/castwright/duplexchat ~/Code/duplexchat
 cd ~/Code/duplexchat
 ~/Code/claude-project-kit/bootstrap.sh
 ```

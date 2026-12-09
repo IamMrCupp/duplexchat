@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/IamMrCupp/duplexchat/internal/app"
+	"github.com/castwright/duplexchat/internal/app"
 )
 
 // jsSpace is the set JavaScript's \s matches.

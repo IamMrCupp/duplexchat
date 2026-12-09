@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/IamMrCupp/duplexchat/internal/app"
+	"github.com/castwright/duplexchat/internal/app"
 )
 
 // itemEvent is what a chat item means as a Castwright stream event: a Super

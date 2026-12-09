@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/IamMrCupp/duplexchat/internal/server"
+	"github.com/castwright/duplexchat/internal/server"
 )
 
 func TestInfoStatusSaysWhatIsMissing(t *testing.T) {

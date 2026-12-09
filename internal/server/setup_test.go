@@ -15,7 +15,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/IamMrCupp/duplexchat/internal/jsjson"
+	"github.com/castwright/duplexchat/internal/jsjson"
 )
 
 // setupSender is a fakeSender with setup actions, page-safe setup fields

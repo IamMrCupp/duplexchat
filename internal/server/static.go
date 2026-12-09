@@ -3,8 +3,8 @@
 package server
 
 import (
-	"github.com/IamMrCupp/duplexchat/internal/info"
-	"github.com/IamMrCupp/duplexchat/internal/targets"
+	"github.com/castwright/duplexchat/internal/info"
+	"github.com/castwright/duplexchat/internal/targets"
 	"io/fs"
 	"net/http"
 	"path"

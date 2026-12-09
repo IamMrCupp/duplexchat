@@ -12,7 +12,7 @@ name = "duplexchat"
 version = "0.0.0-dev"
 api = "1"
 licence = "MIT"
-homepage = "https://github.com/IamMrCupp/duplexchat"
+homepage = "https://github.com/castwright/duplexchat"
 description = "Twitch and YouTube chat in one feed."
 
 permissions = [
