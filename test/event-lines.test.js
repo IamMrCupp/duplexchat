@@ -91,3 +91,15 @@ test('polls and predictions: their own classes, shown by default, filtered by na
   assert.ok(EL.shows(EL.filter(q('events=prediction'), 'overlay'), pred));
   assert.equal(EL.shows(EL.filter(q('events=prediction'), 'overlay'), poll), false);
 });
+
+test('shoutouts and charity: their own classes, shown by default on both', () => {
+  const so = { id: 'tw:es:s1', kind: 'system', system: 'Shoutout from Friendly!', event: { kind: 'shoutout' } };
+  const ch = { id: 'tw:es:c1', kind: 'system', system: 'Viewer donated 5.00 USD to Water.org', event: { kind: 'charity', amount: { micros: 5000000, currency: 'USD' } } };
+  assert.equal(EL.className(so), 'ev-shoutout');
+  assert.equal(EL.className(ch), 'ev-charity');
+  for (const where of ['overlay', 'dock']) {
+    assert.ok(EL.shows(EL.filter(q(''), where), so));
+    assert.ok(EL.shows(EL.filter(q(''), where), ch));
+  }
+  assert.equal(EL.shows(EL.filter(q('events=charity'), 'overlay'), so), false);
+});

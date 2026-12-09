@@ -1,7 +1,7 @@
 # Twitch events
 
 Anonymous IRC gives you chat, subs, raids and cheers. It never tells you about follows,
-channel-point redemptions, hype trains, polls or predictions. Twitch events fills that gap: duplexchat reads them from
+channel-point redemptions, hype trains, polls, predictions, shoutouts or charity donations. Twitch events fills that gap: duplexchat reads them from
 [EventSub](https://dev.twitch.tv/docs/eventsub/) over a WebSocket and shows them as lines in
 the chat, on the overlay and in the dock.
 
@@ -27,6 +27,11 @@ This isn't in multichat. It's off until you turn it on, and chat works the same 
 - **Predictions** (off unless you tick them). One line when a prediction starts, with its
   outcomes, one when betting locks (`Prediction locked: Win this round?`), and one when it
   ends: `Prediction ended: Win this round? — Yes won`, or `Prediction canceled: …`.
+- **Shoutouts received** (off unless you tick them). When another channel gives yours a
+  shoutout: `Shoutout from Friendly to 1234 viewers!`. Twitch doesn't send every shoutout:
+  one that isn't posted to your activity feed never arrives.
+- **Charity donations** (off unless you tick them). A donation to your channel's charity
+  campaign: `Viewer donated 5.00 USD to Water.org`, in the currency it was given in.
 
 Only your own channel: the one you're signed in to Twitch as on `/setup`. That channel also
 has to be a source in the panel. The lines go out as that source's lines, so **Clear** and
@@ -52,8 +57,8 @@ has to be a source in the panel. The lines go out as that source's lines, so **C
    ([SETUP-SENDING.md](SETUP-SENDING.md#twitch) has the steps).
 2. Add your own channel as a source in the panel, if it isn't one.
 3. In the panel's **Twitch events** card, press **Turn on**. A row of boxes appears, one
-   per kind. Follows, redemptions and hype trains start ticked; tick **Polls** or
-   **Predictions** if you want those too.
+   per kind. Follows, redemptions and hype trains start ticked; tick **Polls**,
+   **Predictions**, **Shoutouts received** or **Charity donations** if you want those too.
 4. Go back to `/setup`. The Twitch section now says the events need more permissions and
    shows **Grant event permissions**. Press it: it's the same device-code sign-in again,
    this time asking for the scopes of the kinds you ticked. Approve the code.
@@ -72,9 +77,11 @@ one more trip to `/setup` for its permission; until then the card's note says
 | `channel:read:hype_train` | see hype trains start and end |
 | `channel:read:polls` | see polls start and end; asked for only while polls are ticked |
 | `channel:read:predictions` | see predictions start, lock and end; asked for only while predictions are ticked |
+| `moderator:read:shoutouts` | see shoutouts other channels give you; asked for only while shoutouts are ticked |
+| `channel:read:charity` | see donations to your charity campaign; asked for only while charity donations are ticked |
 
-An ordinary sign-in doesn't ask for these. The first three are asked for together. Polls and
-predictions add theirs only while they're ticked, so nobody is asked for a permission they
+An ordinary sign-in doesn't ask for these. The first three are asked for together. The others
+add theirs only while they're ticked, so nobody is asked for a permission they
 didn't want. Once any of them is granted, later sign-ins from `/setup` keep asking for every
 one that's granted, even for a kind you've unticked since, so signing in again doesn't
 quietly take them away. **Sign out** forgets them; while events are on, the next sign-in
@@ -95,7 +102,8 @@ those, and is what the card's boxes write:
 "twitchEvents": ["redemption", "poll", "prediction"]
 ```
 
-The kinds are `follow`, `redemption`, `hype_train`, `poll` and `prediction`. Unticking every
+The kinds are `follow`, `redemption`, `hype_train`, `poll`, `prediction`, `shoutout` and
+`charity`. Unticking every
 box is the same as turning the card off.
 
 Turning the card off removes the key. Turning it on again keeps a list that's already there.
@@ -133,7 +141,7 @@ server that owns sending.`
 
 Event lines are the same system lines the overlay already shows for subs and raids, with
 one more class per kind: `ev-follow`, `ev-redemption`, `ev-hype_train`, `ev-poll`,
-`ev-prediction`. A follow-flood line counts as
+`ev-prediction`, `ev-shoutout`, `ev-charity`. A follow-flood line counts as
 `ev-follow`. A theme can style or hide one kind in `overlay.css`:
 
 ```css
@@ -150,9 +158,10 @@ No `events=` shows every kind. Chat, subs and raids always show; the filter only
 event lines.
 
 Each line also carries an `event` object (`kind`, `at`, `user`, `platform_id`) for anything
-that reads the feed. A follow-flood line doesn't have one. Poll and prediction lines have
-one, but Castwright doesn't know those kinds, so they aren't sent to it
-([CASTWRIGHT.md](CASTWRIGHT.md)).
+that reads the feed. A follow-flood line doesn't have one. Poll, prediction and shoutout
+lines have one, but Castwright doesn't know those kinds, so they aren't sent to it
+([CASTWRIGHT.md](CASTWRIGHT.md)). Charity donations are a Castwright kind and go to it with
+their amount (`usd_cents` too when it's US dollars).
 
 ## Tests
 
@@ -165,6 +174,7 @@ All of it runs against local fakes on `127.0.0.1`; nothing talks to real Twitch.
 | Built-in channel-point rewards | `TestBuiltinRewards`, `TestBuiltinName` |
 | Hype trains: lines, train names, odd payloads, when they're subscribed, one of the pair refused or revoked | `internal/twitchevents/hype_test.go`: `TestHypeTrainSubscribesAndShows`, `TestHypeTrainNames`, `TestHypeTrainOddPayload`, `TestHypeTrainGating`, `TestHypeTrainHalfRefused`, `TestHypeTrainRevocation`, `TestHypeTrainOffDetail` |
 | Polls and predictions: lines byte for byte, endings (winner, tie, no votes, stopped early, canceled), archived ends skipped, off unless ticked, one kind's permission missing | `internal/twitchevents/polls_test.go`: `TestPollsAndPredictionsSubscribeAndShow`, `TestPollAndPredictionEndings`, `TestPollsAndPredictionsGating` |
+| Shoutouts and charity: lines byte for byte, viewer counts, currencies and decimal places, amounts it can't hold, off unless ticked, one permission missing | `internal/twitchevents/shoutout_test.go`: `TestShoutoutsAndCharitySubscribeAndShow`, `TestShoutoutAndCharityLines`, `TestShoutoutsAndCharityGating` |
 | Each kind subscribes with the scope the sign-in asks for | `internal/twitchevents/scopes_test.go`: `TestScopesMatchTheSignIn` |
 | Repeated and stale events dropped | `TestDuplicateAndStaleDropped`, `TestDedupRing` |
 | Follow floods | `TestFollowFlood` |
