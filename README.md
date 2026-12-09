@@ -9,6 +9,9 @@ OBS, a control panel, a dock you can reply from, and one form that sets the
 stream title, category and tags on both platforms. It runs on your own machine
 and talks only to Twitch and YouTube.
 
+duplexchat runs on its own and with OBS. It's also the chat plugin for
+[Castwright](https://github.com/castwright/castwright) — see [Castwright plugin mode](docs/CASTWRIGHT.md).
+
 It's a Go port of [megarohas_multichat](https://github.com/IamMrCupp/megarohas_multichat):
 same pages, same `config.json`, same behaviour, as one small executable with
 nothing to install. If you run multichat today, duplexchat drops into the same
