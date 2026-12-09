@@ -12,9 +12,9 @@ import (
 	"sync"
 	"unicode/utf8"
 
-	"github.com/IamMrCupp/duplexchat/internal/gate"
-	"github.com/IamMrCupp/duplexchat/internal/jsjson"
-	"github.com/IamMrCupp/duplexchat/internal/targets"
+	"github.com/castwright/duplexchat/internal/gate"
+	"github.com/castwright/duplexchat/internal/jsjson"
+	"github.com/castwright/duplexchat/internal/targets"
 )
 
 // POST /api/send (lib/sendapi.js at 29a9d2c). A reply goes only where the

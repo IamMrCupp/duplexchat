@@ -20,8 +20,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/IamMrCupp/duplexchat/internal/server"
-	"github.com/IamMrCupp/duplexchat/internal/targets"
+	"github.com/castwright/duplexchat/internal/server"
+	"github.com/castwright/duplexchat/internal/targets"
 )
 
 func send(t *testing.T, s *Sender, text string, tg targets.Target) server.SendResult {

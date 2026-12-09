@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/IamMrCupp/duplexchat/internal/app"
-	"github.com/IamMrCupp/duplexchat/internal/golden"
+	"github.com/castwright/duplexchat/internal/app"
+	"github.com/castwright/duplexchat/internal/golden"
 )
 
 // fakeChannel is a channel whose /live link can be pointed at a scheduled

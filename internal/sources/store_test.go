@@ -3,14 +3,14 @@ package sources
 import (
 	"bytes"
 	"fmt"
-	"github.com/IamMrCupp/duplexchat/internal/info"
+	"github.com/castwright/duplexchat/internal/info"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/IamMrCupp/duplexchat/internal/config"
-	"github.com/IamMrCupp/duplexchat/internal/golden"
+	"github.com/castwright/duplexchat/internal/config"
+	"github.com/castwright/duplexchat/internal/golden"
 )
 
 // counterIDs matches the golden driver's crypto stub: 00000001, 00000002, …

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/IamMrCupp/duplexchat/internal/server"
+	"github.com/castwright/duplexchat/internal/server"
 )
 
 func (s *Sender) pendingNow() *pending {

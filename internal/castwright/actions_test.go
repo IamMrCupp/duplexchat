@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/IamMrCupp/duplexchat/internal/hub"
-	"github.com/IamMrCupp/duplexchat/internal/server"
-	"github.com/IamMrCupp/duplexchat/internal/targets"
+	"github.com/castwright/duplexchat/internal/hub"
+	"github.com/castwright/duplexchat/internal/server"
+	"github.com/castwright/duplexchat/internal/targets"
 )
 
 // fakeControls records what the actions asked for.

@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/IamMrCupp/duplexchat/internal/app"
+	"github.com/castwright/duplexchat/internal/app"
 )
 
 // The feed's stream events, mapped onto the engine's (plugin API §9, §10):

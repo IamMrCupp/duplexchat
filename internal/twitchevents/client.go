@@ -20,9 +20,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/IamMrCupp/duplexchat/internal/app"
-	"github.com/IamMrCupp/duplexchat/internal/oauth"
-	"github.com/IamMrCupp/duplexchat/internal/ws"
+	"github.com/castwright/duplexchat/internal/app"
+	"github.com/castwright/duplexchat/internal/oauth"
+	"github.com/castwright/duplexchat/internal/ws"
 )
 
 // DefaultURL is Twitch's EventSub WebSocket, asking for a keepalive every

@@ -45,12 +45,12 @@ import (
 	"unicode/utf16"
 	"unicode/utf8"
 
-	"github.com/IamMrCupp/duplexchat/internal/jsjson"
-	"github.com/IamMrCupp/duplexchat/internal/oauth"
-	"github.com/IamMrCupp/duplexchat/internal/secrets"
-	"github.com/IamMrCupp/duplexchat/internal/server"
-	"github.com/IamMrCupp/duplexchat/internal/targets"
-	"github.com/IamMrCupp/duplexchat/internal/viewers"
+	"github.com/castwright/duplexchat/internal/jsjson"
+	"github.com/castwright/duplexchat/internal/oauth"
+	"github.com/castwright/duplexchat/internal/secrets"
+	"github.com/castwright/duplexchat/internal/server"
+	"github.com/castwright/duplexchat/internal/targets"
+	"github.com/castwright/duplexchat/internal/viewers"
 )
 
 const (

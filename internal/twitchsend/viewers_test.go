@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/IamMrCupp/duplexchat/internal/viewers"
+	"github.com/castwright/duplexchat/internal/viewers"
 )
 
 // 20

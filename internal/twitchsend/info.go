@@ -20,9 +20,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/IamMrCupp/duplexchat/internal/jsjson"
-	"github.com/IamMrCupp/duplexchat/internal/oauth"
-	"github.com/IamMrCupp/duplexchat/internal/server"
+	"github.com/castwright/duplexchat/internal/jsjson"
+	"github.com/castwright/duplexchat/internal/oauth"
+	"github.com/castwright/duplexchat/internal/server"
 )
 
 // The limits Modify Channel Information spells out: "Title exceeds the 140

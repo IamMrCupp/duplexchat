@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/IamMrCupp/duplexchat/internal/castwright/castwrighttest"
+	"github.com/castwright/duplexchat/internal/castwright/castwrighttest"
 )
 
 const pluginToken = "cw-test-token-never-printed-5f1d2c3b"

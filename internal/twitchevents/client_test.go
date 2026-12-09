@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/IamMrCupp/duplexchat/internal/app"
-	"github.com/IamMrCupp/duplexchat/internal/oauth"
-	"github.com/IamMrCupp/duplexchat/internal/ws/wstest"
+	"github.com/castwright/duplexchat/internal/app"
+	"github.com/castwright/duplexchat/internal/oauth"
+	"github.com/castwright/duplexchat/internal/ws/wstest"
 )
 
 // --- fakes -------------------------------------------------------------

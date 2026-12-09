@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/IamMrCupp/duplexchat/internal/server"
+	"github.com/castwright/duplexchat/internal/server"
 )
 
 // Actions (#113): the dock's controls as plugin actions, for the desk's

@@ -7,8 +7,8 @@ package viewers
 import (
 	"testing"
 
-	"github.com/IamMrCupp/duplexchat/internal/golden"
-	"github.com/IamMrCupp/duplexchat/internal/jsjson"
+	"github.com/castwright/duplexchat/internal/golden"
+	"github.com/castwright/duplexchat/internal/jsjson"
 )
 
 func TestParseGoldens(t *testing.T) {

@@ -20,14 +20,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/IamMrCupp/duplexchat/internal/app"
-	"github.com/IamMrCupp/duplexchat/internal/config"
-	"github.com/IamMrCupp/duplexchat/internal/hub"
-	"github.com/IamMrCupp/duplexchat/internal/oauth"
-	"github.com/IamMrCupp/duplexchat/internal/sources"
-	"github.com/IamMrCupp/duplexchat/internal/twitch"
-	"github.com/IamMrCupp/duplexchat/internal/twitchevents"
-	"github.com/IamMrCupp/duplexchat/internal/ws/wstest"
+	"github.com/castwright/duplexchat/internal/app"
+	"github.com/castwright/duplexchat/internal/config"
+	"github.com/castwright/duplexchat/internal/hub"
+	"github.com/castwright/duplexchat/internal/oauth"
+	"github.com/castwright/duplexchat/internal/sources"
+	"github.com/castwright/duplexchat/internal/twitch"
+	"github.com/castwright/duplexchat/internal/twitchevents"
+	"github.com/castwright/duplexchat/internal/ws/wstest"
 )
 
 type token struct{}
@@ -193,12 +193,12 @@ func TestEventSubTroubleNeverStopsChat(t *testing.T) {
 
 // The package never imports the chat reader: the two can't share a fault.
 func TestNoImportOfTheChatReader(t *testing.T) {
-	out, err := exec.Command("go", "list", "-deps", "github.com/IamMrCupp/duplexchat/internal/twitchevents").Output()
+	out, err := exec.Command("go", "list", "-deps", "github.com/castwright/duplexchat/internal/twitchevents").Output()
 	if err != nil {
 		t.Skip("go list unavailable:", err)
 	}
 	for _, p := range strings.Fields(string(out)) {
-		if p == "github.com/IamMrCupp/duplexchat/internal/twitch" {
+		if p == "github.com/castwright/duplexchat/internal/twitch" {
 			t.Fatal("internal/twitchevents depends on internal/twitch")
 		}
 	}

@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"regexp"
 
-	"github.com/IamMrCupp/duplexchat/internal/gate"
-	"github.com/IamMrCupp/duplexchat/internal/jsjson"
+	"github.com/castwright/duplexchat/internal/gate"
+	"github.com/castwright/duplexchat/internal/jsjson"
 )
 
 // The setup half of lib/sendapi.js at 29a9d2c: what /setup reads, the

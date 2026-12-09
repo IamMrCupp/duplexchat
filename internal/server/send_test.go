@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/IamMrCupp/duplexchat/internal/targets"
+	"github.com/castwright/duplexchat/internal/targets"
 )
 
 func results(t *testing.T, out map[string]any) map[string]any {

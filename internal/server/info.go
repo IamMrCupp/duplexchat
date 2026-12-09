@@ -8,10 +8,10 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/IamMrCupp/duplexchat/internal/gate"
-	"github.com/IamMrCupp/duplexchat/internal/info"
-	"github.com/IamMrCupp/duplexchat/internal/jsjson"
-	"github.com/IamMrCupp/duplexchat/internal/oauth"
+	"github.com/castwright/duplexchat/internal/gate"
+	"github.com/castwright/duplexchat/internal/info"
+	"github.com/castwright/duplexchat/internal/jsjson"
+	"github.com/castwright/duplexchat/internal/oauth"
 )
 
 // The stream info panel's HTTP surface (multichat lib/infoapi.js at
