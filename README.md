@@ -4,10 +4,12 @@
 [![Release](https://img.shields.io/github/v/release/castwright/duplexchat)](https://github.com/castwright/duplexchat/releases)
 [![Language: Go](https://img.shields.io/badge/language-Go-00ADD8?logo=go&logoColor=white)](https://go.dev/)
 
-Twitch and YouTube chat in one place for a streamer: a transparent overlay for
-OBS, a control panel, a dock you can reply from, and one form that sets the
-stream title, category and tags on both platforms. It runs on your own machine
-and talks only to Twitch and YouTube.
+Stream chat that goes both ways — read it on the overlay, answer it from the
+dock. duplexchat pulls chat from every platform it supports into one feed: a
+transparent overlay for OBS, a control panel, a dock you can reply from, and one
+form that sets the stream title, category and tags everywhere at once. Supported
+today: Twitch and YouTube. It runs on your own machine and talks only to the
+platforms you stream on.
 
 duplexchat runs on its own and with OBS. It's also the chat plugin for
 [Castwright](https://github.com/castwright/castwright) — see [With Castwright](#with-castwright).
@@ -17,7 +19,7 @@ same pages, same `config.json`, same behaviour, as one small executable with
 nothing to install. If you run multichat today, duplexchat drops into the same
 folder and picks up where it left off — see [Coming from multichat](#coming-from-multichat).
 
-- Paste your stream links — messages from both platforms show up in one chat
+- Paste your stream links — messages from every platform show up in one chat
   in arrival order, in real time.
 - The overlay is a plain page on `localhost` that OBS shows as a Browser Source,
   with a transparent background.
@@ -180,8 +182,8 @@ never logged and never sent to a page.
 
 ## Stream info panel
 
-Going live on two platforms means typing the same title into two web pages. This
-is one form for both.
+Going live on more than one platform means typing the same title into each one's
+web page. This is one form for all of them.
 
 - Panel: **http://127.0.0.1:3131/info** — add it as a second OBS browser dock,
   same way as the reply dock.
