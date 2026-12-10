@@ -71,6 +71,7 @@ type Options struct {
 	Panel Panel   // the panel's buttons; nil → their routes 404
 
 	TwitchEvents TwitchEvents // the panel's Twitch events card; nil → 404
+	Ignore       Ignore       // the panel's Ignored chatters card; nil → 404
 
 	// Sending. With none of it set, every platform reads as not in this build.
 	Disabled  func() string                        // why sending is off in this copy, or ""
@@ -125,6 +126,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.twitchEvents(rw, r) {
+		return
+	}
+	if s.ignore(rw, r) {
 		return
 	}
 	// a sign-in redirect is claimed before the panel gets /

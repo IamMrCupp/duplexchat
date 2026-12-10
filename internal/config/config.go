@@ -22,6 +22,7 @@ type Config struct {
 	InfoPresets    any
 	ReplyTo        any
 	TwitchEvents   any // duplexchat only: see TwitchEventKinds
+	Ignore         any // duplexchat only: see IgnoreLists
 }
 
 // Defaults are multichat's: loopback, port 3131, no sources.
@@ -58,6 +59,7 @@ func Load(path string) Config {
 	c.InfoPresets = raw["infoPresets"]
 	c.ReplyTo = raw["replyTo"]
 	c.TwitchEvents = raw["twitchEvents"]
+	c.Ignore = raw["ignore"]
 	return c
 }
 
@@ -135,6 +137,7 @@ type Saved struct {
 	InfoPresets    any      // written when it's a non-empty list
 	ReplyTo        Object   // written when non-empty
 	TwitchEvents   []string // written when non-empty; see TwitchEventKinds
+	Ignore         Ignore   // written when either list has someone in it
 }
 
 // Object returns the file's contents in multichat's key order, with the
@@ -159,6 +162,9 @@ func (s Saved) Object() Object {
 	}
 	if len(s.TwitchEvents) > 0 {
 		o = append(o, Field{"twitchEvents", s.TwitchEvents})
+	}
+	if !s.Ignore.Empty() {
+		o = append(o, Field{"ignore", s.Ignore.Object()})
 	}
 	return o
 }
@@ -224,6 +230,85 @@ func TwitchEventKinds(v any) []string {
 		return TwitchEventKinds(toAnyList(x))
 	}
 	return nil
+}
+
+// Ignore is who to keep off the pages, per platform, by author key: the
+// Twitch login, the YouTube channel id.
+type Ignore struct {
+	Twitch  []string `json:"twitch"`
+	YouTube []string `json:"youtube"`
+}
+
+// Empty reports whether nobody is ignored.
+func (i Ignore) Empty() bool { return len(i.Twitch) == 0 && len(i.YouTube) == 0 }
+
+// Object is the ignore key as config.json writes it: a platform with nobody
+// in it is left out.
+func (i Ignore) Object() Object {
+	var o Object
+	if len(i.Twitch) > 0 {
+		o = append(o, Field{"twitch", i.Twitch})
+	}
+	if len(i.YouTube) > 0 {
+		o = append(o, Field{"youtube", i.YouTube})
+	}
+	return o
+}
+
+// Has reports whether key is ignored on platform. Keys must already be in
+// the form IgnoreLists keeps: Twitch logins lower-cased.
+func (i Ignore) Has(platform, key string) bool {
+	var list []string
+	switch platform {
+	case "twitch":
+		list, key = i.Twitch, strings.ToLower(key)
+	case "youtube":
+		list = i.YouTube
+	}
+	for _, k := range list {
+		if k == key {
+			return true
+		}
+	}
+	return false
+}
+
+// IgnoreLists reads config.json's ignore (a duplexchat key; multichat
+// doesn't know it): {"twitch": [logins], "youtube": [channel ids]}. Entries
+// are trimmed, blanks and repeats dropped. Twitch logins are lower-cased and
+// lose a leading @, as people paste them from chat; YouTube channel ids are
+// case-sensitive and kept as they are. Anything else reads as nobody.
+func IgnoreLists(v any) Ignore {
+	switch x := v.(type) {
+	case Ignore:
+		return Ignore{Twitch: cleanKeys(toAnyList(x.Twitch), true), YouTube: cleanKeys(toAnyList(x.YouTube), false)}
+	case map[string]any:
+		tw, _ := x["twitch"].([]any)
+		yt, _ := x["youtube"].([]any)
+		return Ignore{Twitch: cleanKeys(tw, true), YouTube: cleanKeys(yt, false)}
+	}
+	return Ignore{Twitch: []string{}, YouTube: []string{}}
+}
+
+func cleanKeys(l []any, twitch bool) []string {
+	out := []string{}
+	seen := map[string]bool{}
+	for _, k := range l {
+		s, ok := k.(string)
+		if !ok {
+			continue
+		}
+		s = strings.TrimSpace(s)
+		if twitch {
+			s = strings.ToLower(strings.TrimPrefix(s, "@"))
+		}
+		if s == "" || seen[s] {
+			continue
+		}
+		seen[s] = true
+		out = append(out, s)
+	}
+	return out
 }
 
 func toAnyList(l []string) []any {

@@ -261,6 +261,9 @@ func (a *App) handlers(id, platform string) Handlers {
 			if !ok {
 				return
 			}
+			if ignored(fields, e.Platform, a.Store) {
+				return
+			}
 			a.Hub.Publish(BuildMsg(fields, e, a.now()))
 		},
 		Remove:       a.Hub.Remove,

@@ -279,3 +279,38 @@ func TestTwitchEventsSurviveSaves(t *testing.T) {
 		t.Fatalf("no kinds = %v, file:\n%s", got, read())
 	}
 }
+
+func TestIgnoreSurvivesSaves(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.json")
+	if err := os.WriteFile(path, []byte(`{"port": 3131, "sources": [], "ignore": {"twitch": ["Nightbot", "@moobot", 7], "youtube": ["UCx"], "kick": ["later"]}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	read := func() string {
+		b, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	s := NewStore(config.Load(path), path, Options{NewID: counterIDs()})
+	if got := fmt.Sprintf("%v %v", s.Ignore().Twitch, s.Ignore().YouTube); got != "[nightbot moobot] [UCx]" {
+		t.Fatalf("Ignore = %s", got)
+	}
+	if !s.Ignored("twitch", "NIGHTBOT") || !s.Ignored("youtube", "UCx") || s.Ignored("youtube", "ucx") || s.Ignored("twitch", "UCx") {
+		t.Error("Ignored matched wrong")
+	}
+	if _, err := s.Add("https://www.twitch.tv/examplechannel"); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasSuffix(read(), "\"ignore\": {\n    \"twitch\": [\n      \"nightbot\",\n      \"moobot\"\n    ],\n    \"youtube\": [\n      \"UCx\"\n    ]\n  }\n}") {
+		t.Fatalf("lost or changed on a source save:\n%s", read())
+	}
+	s.SetIgnore(config.Ignore{Twitch: []string{"fossabot"}})
+	if s.Ignored("twitch", "nightbot") || !s.Ignored("twitch", "fossabot") || strings.Contains(read(), "youtube\": [") {
+		t.Errorf("SetIgnore didn't replace both lists:\n%s", read())
+	}
+	s.SetIgnore(config.Ignore{})
+	if strings.Contains(read(), "ignore") {
+		t.Errorf("an empty list should leave the key out:\n%s", read())
+	}
+}
