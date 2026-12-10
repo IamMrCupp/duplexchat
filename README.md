@@ -47,7 +47,8 @@ megarohas's copyright notice is kept in [LICENSE](LICENSE).
 
 Grab the archive for your machine from
 [Releases](https://github.com/castwright/duplexchat/releases), unpack it, and run
-the executable. `config.json`, the `fonts` folder and `error.log` appear next to it.
+the executable. `config.json`, the `fonts` folder and `error.log` appear next to it,
+and that's where your own `overlay.css` goes if you restyle the overlay.
 
 | System | Archive |
 |---|---|
@@ -94,7 +95,8 @@ The files it writes live beside the executable. To keep them somewhere else, set
 
 duplexchat reads and writes the same files multichat does, in the same shape:
 `config.json` (sources, reply targets, presets, the viewer switch),
-`secrets.json` (sign-ins), `fonts/` and `error.log`.
+`secrets.json` (sign-ins), `fonts/` and `error.log`. If you edited multichat's
+`public/overlay.css`, copy it into the app folder as `overlay.css`.
 
 1. Stop multichat.
 2. Put the duplexchat executable in multichat's folder — or anywhere, with
@@ -260,10 +262,14 @@ show: [docs/TWITCH-EVENTS.md](docs/TWITCH-EVENTS.md).
 folder; the family name is the file name without the extension:
 `fonts/Rubik.ttf` → `?font=Rubik`.
 
-**The look** lives in `public/overlay.css` — the variables are at the top of the
-file (bubble background, corner radius, padding, animation durations, etc.). The
-pages are built into the executable, so a restyle means editing that file in a
-checkout and building your own (see [Building](#building)).
+**The look** lives in `overlay.css` — the variables are at the top of the file
+(bubble background, corner radius, padding, animation durations, etc.). The
+built-in copy is inside the executable; to restyle, save
+`http://127.0.0.1:3131/overlay.css` as `overlay.css` in the app folder (next to
+`config.json`), edit it, and press **Refresh** on the browser source in OBS. No
+restart. While that file is there it replaces the built-in style; delete it to
+go back. A new release can add variables to the built-in copy, so compare
+against `/overlay.css` after upgrading if something new looks unstyled.
 
 ## Viewer bar
 
@@ -279,7 +285,7 @@ so chat scrolls up and slides away under it.
 - **YouTube** needs nothing: the count comes from the watch page's own
   interface, the same free path the chat reader uses. No API quota.
 - **Skinnable like the rest.** Every colour, size and gap is a `--viewers-*`
-  variable at the top of `public/overlay.css` — strip background, alignment,
+  variable at the top of `overlay.css` — strip background, alignment,
   chip padding, the two brand fills, the dimming for an offline platform. The
   chips are plain elements (`.vbar`, `.vchip`, `.vshape`, `.vnum`) if you want to
   go further.

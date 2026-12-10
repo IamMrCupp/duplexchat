@@ -196,6 +196,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		Pages:        pages(),
 		Events:       feed,
 		FontsDir:     fontsDir,
+		OverlayCSS:   filepath.Join(dir, "overlay.css"),
 		Log:          log.Write,
 		Disabled: func() string {
 			if sendLock.Held {

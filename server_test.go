@@ -892,3 +892,20 @@ func TestYouTubeClientGoesToSecretsAndThePanelKeepsSlash(t *testing.T) {
 		t.Fatalf("output: %s", a.out.String())
 	}
 }
+
+// #173: the released binary serves an overlay.css from its app folder in
+// place of the built-in one, the way multichat's on-disk file worked.
+func TestBinaryUserOverlayCSS(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "overlay.css"), []byte(":root { --radius: 0; } /* mine */"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	a := startIn(t, dir, "DUPLEXCHAT_DIR="+dir)
+	if code, _, body := a.get(t, "/overlay.css", ""); code != 200 || !strings.Contains(body, "/* mine */") {
+		t.Fatalf("/overlay.css: %d %q, want the app folder's file", code, body)
+	}
+	os.Remove(filepath.Join(dir, "overlay.css"))
+	if _, _, body := a.get(t, "/overlay.css", ""); !strings.Contains(body, "--bg: rgba(10, 10, 14, var(--bg-opacity))") {
+		t.Errorf("after removing it: not the built-in copy")
+	}
+}
