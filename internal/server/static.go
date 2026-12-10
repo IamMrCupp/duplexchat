@@ -3,10 +3,12 @@
 package server
 
 import (
+	"errors"
 	"github.com/castwright/duplexchat/internal/info"
 	"github.com/castwright/duplexchat/internal/targets"
 	"io/fs"
 	"net/http"
+	"os"
 	"path"
 	"strings"
 )
@@ -52,11 +54,16 @@ func contentType(name string) string {
 
 // Options are what the server serves from.
 type Options struct {
-	Pages    fs.FS             // public/, usually embedded
-	Events   http.Handler      // GET /events (the SSE hub); nil → 404
-	State    func() State      // GET /api/state; nil → 404
-	FontsDir string            // the user's fonts/ folder; "" → no fonts
-	Log      func(string, any) // error.log; nil → ignored
+	Pages    fs.FS        // public/, usually embedded
+	Events   http.Handler // GET /events (the SSE hub); nil → 404
+	State    func() State // GET /api/state; nil → 404
+	FontsDir string       // the user's fonts/ folder; "" → no fonts
+	// OverlayCSS is the user's own overlay.css in the app folder. When the
+	// file is there, GET /overlay.css serves it instead of the built-in copy
+	// (#173: in multichat the file sat on disk and was meant to be edited).
+	// "" or a missing file → the built-in copy.
+	OverlayCSS string
+	Log        func(string, any) // error.log; nil → ignored
 
 	Port  int     // the port actually bound; Host and Origin must name it
 	Token string  // the per-process session token
@@ -152,6 +159,7 @@ func (s *Server) get(w http.ResponseWriter, r *http.Request) bool {
 		writeJSON(w, http.StatusOK, s.fontList())
 	case strings.HasPrefix(p, "/fonts/"):
 		s.serveFont(w, r)
+	case p == "/overlay.css" && s.serveUserCSS(w):
 	default:
 		name, ok := routes[p]
 		if !ok {
@@ -171,6 +179,26 @@ func (s *Server) serveFile(w http.ResponseWriter, name string) {
 	w.Header().Set("Content-Type", contentType(name))
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Write(data)
+}
+
+// serveUserCSS serves the user's overlay.css; false means there isn't one
+// and the built-in copy should go out instead. Read on every request, so a
+// Refresh in OBS picks up an edit without a restart.
+func (s *Server) serveUserCSS(w http.ResponseWriter) bool {
+	if s.opts.OverlayCSS == "" {
+		return false
+	}
+	data, err := os.ReadFile(s.opts.OverlayCSS)
+	if err != nil {
+		if !errors.Is(err, fs.ErrNotExist) {
+			s.opts.Log("overlay.css", err)
+		}
+		return false
+	}
+	w.Header().Set("Content-Type", contentType("overlay.css"))
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Write(data)
+	return true
 }
 
 func notFound(w http.ResponseWriter) {

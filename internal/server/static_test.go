@@ -4,6 +4,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"testing"
 	"testing/fstest"
 )
@@ -126,5 +128,42 @@ func TestMissingFileIs404(t *testing.T) {
 	New(Options{Pages: fstest.MapFS{}}).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/dock", nil))
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("status = %d, want 404", rec.Code)
+	}
+}
+
+// #173: an overlay.css in the app folder wins over the built-in copy, is
+// read fresh on every request, and its absence changes nothing.
+func TestUserOverlayCSS(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "overlay.css")
+	s := New(Options{Pages: testPages, OverlayCSS: path})
+
+	if rec := get(t, s, "/overlay.css"); rec.Code != 200 || rec.Body.String() != "overlay-css" {
+		t.Fatalf("no file: %d %q, want the built-in copy", rec.Code, rec.Body.String())
+	}
+	if err := os.WriteFile(path, []byte("mine"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	rec := get(t, s, "/overlay.css")
+	if rec.Code != 200 || rec.Body.String() != "mine" ||
+		rec.Header().Get("Content-Type") != "text/css; charset=utf-8" || rec.Header().Get("Cache-Control") != "no-cache" {
+		t.Fatalf("with file: %d %q %q %q", rec.Code, rec.Body.String(), rec.Header().Get("Content-Type"), rec.Header().Get("Cache-Control"))
+	}
+	os.WriteFile(path, []byte("edited"), 0o644)
+	if rec := get(t, s, "/overlay.css"); rec.Body.String() != "edited" {
+		t.Errorf("after an edit: %q, want it read fresh", rec.Body.String())
+	}
+	os.Remove(path)
+	if rec := get(t, s, "/overlay.css"); rec.Body.String() != "overlay-css" {
+		t.Errorf("after removing it: %q, want the built-in copy back", rec.Body.String())
+	}
+	// only overlay.css: the other pages never come from the folder
+	os.WriteFile(filepath.Join(dir, "dock.html"), []byte("not mine to serve"), 0o644)
+	if rec := get(t, s, "/dock"); rec.Body.String() != "dock" {
+		t.Errorf("/dock = %q", rec.Body.String())
+	}
+	// unset → built-in, as before
+	if rec := get(t, New(Options{Pages: testPages}), "/overlay.css"); rec.Body.String() != "overlay-css" {
+		t.Errorf("unset: %q", rec.Body.String())
 	}
 }

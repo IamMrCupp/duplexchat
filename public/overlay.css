@@ -1,8 +1,10 @@
 /* ============================================================
    duplexchat — the OBS overlay’s style.
-   Edit this file freely: save it, then in OBS
-   press “Refresh” on the browser source (or the page
-   picks the style up when it reloads).
+   This copy is built into duplexchat. To restyle, save it as
+   overlay.css in the app folder (next to config.json), edit
+   it, then in OBS press “Refresh” on the browser source —
+   no restart. While that file is there it replaces this one;
+   delete it to go back to the built-in style.
    The page background is transparent — OBS shows only the chat.
    ============================================================ */
 
