@@ -27,6 +27,8 @@ folder and picks up where it left off — see [Coming from multichat](#coming-fr
   messages from the overlay too.
 - Messages appear one at a time with a smooth animation, and the top one is
   never cut off — if it doesn't fit, it scrolls away.
+- The overlay's look is yours to change: URL options for the quick stuff, your
+  own `overlay.css` for the rest. See [Overlay parameters](#overlay-parameters).
 - Reading needs no keys and no sign-in. Replying and stream info are opt-in, one
   platform at a time.
 - Twitch follows, channel-point redemptions and hype trains — and polls,
@@ -377,6 +379,10 @@ Behaviour is meant to be identical — that's the point of the port. What isn't:
 - **Clear chat on the dock.** multichat only had it on the panel.
 - **Twitch events.** IRC doesn't carry follows, redemptions, hype trains, polls
   and the rest, so multichat never showed them. See [Twitch events](#twitch-events).
+- **Your `overlay.css` lives in the app folder.** In multichat you edited
+  `public/overlay.css` in place. Here the pages are built into the executable,
+  so your copy goes next to `config.json` and replaces the built-in one while
+  it's there.
 - **Castwright plugin mode.** Off unless Castwright starts duplexchat or you pass
   `--castwright`. See [With Castwright](#with-castwright).
 - **English throughout**, including the comments in the page sources.
@@ -424,6 +430,18 @@ needed for that and nothing else.
   is on another machine). `replyTo` is written by the dock — it remembers which
   source each platform replies to. `infoPresets` is written by the stream info
   panel.
+
+## Planned
+
+After 1.0:
+
+- **Themes** ([#171](https://github.com/castwright/duplexchat/issues/171)) — a
+  `themes/` folder and `?theme=name`, a few presets to start from, and separate
+  themes for the overlay and the dock. Your `overlay.css` keeps working
+  underneath.
+- **An in-app theme editor** ([#172](https://github.com/castwright/duplexchat/issues/172))
+  — colour pickers, sliders and a live preview, saving a plain CSS file you can
+  still edit by hand.
 
 ## Support
 
