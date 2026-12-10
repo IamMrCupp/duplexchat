@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.12.0](https://github.com/castwright/duplexchat/compare/v1.11.3...v1.12.0) (2026-12-10)
+
+
+### Features
+
+* **ignore:** keep chosen chatters and bots off the overlay ([6070bcb](https://github.com/castwright/duplexchat/commit/6070bcb5b151bb7aaefcb8a5483f4dd6769c0429))
+
+
+### Bug Fixes
+
+* **deps:** build with go1.27.5 for the net/http and encoding/json fixes ([67427ba](https://github.com/castwright/duplexchat/commit/67427ba673ab68dbd27e7e43f4155b9f375f358b))
+* **panel:** hide the Twitch event kinds while events are off ([70dff5e](https://github.com/castwright/duplexchat/commit/70dff5ec3d142c63d9f14ea2702006211e5b9483))
+
 ## [1.11.3](https://github.com/castwright/duplexchat/compare/v1.11.2...v1.11.3) (2026-12-10)
 
 
