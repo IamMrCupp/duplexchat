@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.3](https://github.com/castwright/duplexchat/compare/v1.11.2...v1.11.3) (2026-12-10)
+
+
+### Bug Fixes
+
+* **overlay:** serve overlay.css from the app folder when it's there ([d16aee1](https://github.com/castwright/duplexchat/commit/d16aee1b0bf7e3fe905d2b8114a84762e7d83713))
+
 ## [1.11.2](https://github.com/castwright/duplexchat/compare/v1.11.1...v1.11.2) (2026-12-09)
 
 
