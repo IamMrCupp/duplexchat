@@ -34,6 +34,8 @@ folder and picks up where it left off — see [Coming from multichat](#coming-fr
 - Twitch follows, channel-point redemptions and hype trains — and polls,
   predictions, shoutouts, charity donations and ad breaks if you want them —
   show as lines in the chat. See [Twitch events](#twitch-events).
+- Bots and anyone else you pick stay off the overlay. See
+  [Ignored chatters](#ignored-chatters).
 
 ## Where this comes from
 
@@ -309,6 +311,32 @@ Each kind gets its own CSS class and an `events=` filter on the overlay and the
 dock ([Overlay parameters](#overlay-parameters)). What each line says, and how to
 turn it on: [docs/TWITCH-EVENTS.md](docs/TWITCH-EVENTS.md).
 
+## Ignored chatters
+
+Nightbot answering `!discord` for the fortieth time doesn't need to be on
+stream. The panel's **Ignored chatters** card keeps chosen accounts' chat off the
+overlay, the dock and Castwright — it's dropped before it reaches any of them.
+
+- **Twitch** takes the login name (`nightbot`, `@nightbot` or a `twitch.tv/`
+  link). **Add common Twitch bots** fills in Nightbot, StreamElements,
+  Streamlabs, Moobot, Fossabot, Sery_Bot and WizeBot.
+- **YouTube** takes the channel ID (`UC…`) or a `youtube.com/channel/UC…`
+  address. Display names there aren't unique, so anyone could call themselves
+  Nightbot — the ID can't be faked.
+- **Chat only.** A sub, gift, Super Chat or membership from someone on the list
+  still shows.
+- **Adding someone clears what they already said**, the same way a ban does.
+  Taking them off shows their chat again from then on.
+
+The list lives in `config.json` under `ignore`:
+
+```json
+"ignore": {
+  "twitch": ["nightbot", "streamelements"],
+  "youtube": ["UCxxxxxxxxxxxxxxxxxxxxxx"]
+}
+```
+
 ## With Castwright
 
 [Castwright](https://github.com/castwright/castwright) doesn't read chat itself —
@@ -379,6 +407,8 @@ Behaviour is meant to be identical — that's the point of the port. What isn't:
 - **Clear chat on the dock.** multichat only had it on the panel.
 - **Twitch events.** IRC doesn't carry follows, redemptions, hype trains, polls
   and the rest, so multichat never showed them. See [Twitch events](#twitch-events).
+- **Ignored chatters.** multichat showed everyone. See
+  [Ignored chatters](#ignored-chatters).
 - **Your `overlay.css` lives in the app folder.** In multichat you edited
   `public/overlay.css` in place. Here the pages are built into the executable,
   so your copy goes next to `config.json` and replaces the built-in one while

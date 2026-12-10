@@ -144,3 +144,36 @@ func TestTwitchEventsLoadAndSave(t *testing.T) {
 		t.Errorf("an empty list is written:\n%s", got)
 	}
 }
+
+func TestIgnoreLists(t *testing.T) {
+	got := IgnoreLists(map[string]any{"twitch": []any{" @NightBot ", "nightbot", "", 3, "moobot"}, "youtube": []any{"UCabc", "UCabc", " UCdef "}})
+	if fmt.Sprint(got.Twitch) != "[nightbot moobot]" || fmt.Sprint(got.YouTube) != "[UCabc UCdef]" {
+		t.Errorf("cleaned to %+v", got)
+	}
+	for _, v := range []any{nil, true, "nightbot", []any{"nightbot"}, map[string]any{"twitch": "nightbot"}} {
+		if g := IgnoreLists(v); !g.Empty() || g.Twitch == nil || g.YouTube == nil {
+			t.Errorf("IgnoreLists(%#v) = %#v, want two empty lists", v, g)
+		}
+	}
+	if !got.Has("twitch", "NIGHTBOT") || got.Has("youtube", "ucabc") || got.Has("kick", "nightbot") {
+		t.Error("Has matched wrong")
+	}
+}
+
+func TestIgnoreLoadAndSave(t *testing.T) {
+	c := Load(write(t, `{"ignore":{"twitch":["nightbot"]}}`))
+	if fmt.Sprint(IgnoreLists(c.Ignore).Twitch) != "[nightbot]" {
+		t.Errorf("loaded %#v", c.Ignore)
+	}
+	got, err := Encode(Saved{Host: "h", Port: float64(1), TwitchEvents: []string{"follow"}, Ignore: Ignore{YouTube: []string{"UCx"}}}.Object())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasSuffix(string(got), "\"twitchEvents\": [\n    \"follow\"\n  ],\n  \"ignore\": {\n    \"youtube\": [\n      \"UCx\"\n    ]\n  }\n}") {
+		t.Errorf("ignore isn't written last, or writes an empty platform:\n%s", got)
+	}
+	got, _ = Encode(Saved{Host: "h", Port: float64(1), Ignore: Ignore{Twitch: []string{}, YouTube: []string{}}}.Object())
+	if strings.Contains(string(got), "ignore") {
+		t.Errorf("empty lists should leave the key out:\n%s", got)
+	}
+}

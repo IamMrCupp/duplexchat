@@ -193,6 +193,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		Token:        gate.NewToken(),
 		Panel:        chats,
 		TwitchEvents: chats,
+		Ignore:       chats,
 		Pages:        pages(),
 		Events:       feed,
 		FontsDir:     fontsDir,

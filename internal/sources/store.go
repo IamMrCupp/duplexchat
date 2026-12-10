@@ -79,6 +79,7 @@ type Store struct {
 	opts    Options
 	entries []Entry
 	pins    *targets.Pins
+	ignored *config.Ignore // cfg.Ignore cleaned, once asked for
 }
 
 // NewStore wraps a loaded config. path is where saves go.
@@ -194,6 +195,41 @@ func (s *Store) SetTwitchEventKinds(kinds []string) []string {
 	s.cfg.TwitchEvents = clean
 	s.save()
 	return append([]string(nil), clean...)
+}
+
+// Ignore is who's kept off the pages (config.IgnoreLists).
+func (s *Store) Ignore() config.Ignore {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.ignore()
+}
+
+func (s *Store) ignore() config.Ignore {
+	if s.ignored == nil {
+		i := config.IgnoreLists(s.cfg.Ignore)
+		s.ignored = &i
+	}
+	return *s.ignored
+}
+
+// Ignored reports whether a message by key on platform is kept off the
+// pages. Every chat message asks, so the cleaned lists are kept.
+func (s *Store) Ignored(platform, key string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.ignore().Has(platform, key)
+}
+
+// SetIgnore replaces the lists (cleaned) and saves config.json. It returns
+// what it saved.
+func (s *Store) SetIgnore(i config.Ignore) config.Ignore {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	clean := config.IgnoreLists(i)
+	s.cfg.Ignore = clean
+	s.ignored = &clean
+	s.save()
+	return clean
 }
 
 // InfoPresets is config.json's infoPresets as last read or saved, for the
@@ -365,6 +401,7 @@ func (s *Store) save() {
 		TwitchClientID: s.cfg.TwitchClientID, YouTubeViewers: s.cfg.YouTubeViewers,
 		InfoPresets: presets, ReplyTo: s.pins.ToConfig(),
 		TwitchEvents: config.TwitchEventKinds(s.cfg.TwitchEvents),
+		Ignore:       config.IgnoreLists(s.cfg.Ignore),
 	}
 	if err := saved.Write(s.path); err != nil {
 		s.opts.Warn("Couldn't save config.json: " + err.Error())

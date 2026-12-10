@@ -75,6 +75,20 @@
   .evkinds { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 2px 2px 8px; font-size: 13.5px; }
   .evkinds label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
   .evkinds input { flex: none; width: auto; padding: 0; accent-color: var(--acc); }
+  select {
+    flex: none; background: var(--field); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: inherit;
+  }
+  select:focus { outline: none; border-color: var(--acc); box-shadow: 0 0 0 3px var(--acc-soft); }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; margin: 12px 0 4px; }
+  .chip {
+    display: flex; align-items: center; gap: 6px; max-width: 100%;
+    background: #191510; border: 1px solid var(--line2); border-radius: 9px;
+    padding: 3px 4px 3px 4px; font-size: 13px;
+  }
+  .chip code { font-family: var(--mono); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chip button { padding: 0 7px; border: none; background: none; color: var(--mut); font-size: 15px; line-height: 1.4; }
+  .chip button:hover { color: var(--err); background: none; }
   button {
     background: #262019; color: var(--ink);
     border: 1px solid var(--line); border-radius: 10px;
@@ -102,7 +116,8 @@
     background: var(--field); border: 1px solid var(--line2);
     border-radius: 7px; padding: 3px 9px;
   }
-  #err { color: var(--err); font-size: 13px; margin-top: 9px; min-height: 18px; }
+  #err, .err { color: var(--err); font-size: 13px; margin-top: 9px; min-height: 18px; }
+  #igErr:empty { display: none; }
   .empty { color: var(--mut); font-size: 14px; padding: 4px 2px 10px; }
   /* --- addresses --- */
   .urlrow { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; }
@@ -177,6 +192,22 @@
   </div>
   <div class="evkinds" id="evKinds" hidden></div>
   <div class="hint">Shown as lines in the chat, from your own Twitch channel. They need a Twitch sign-in with event permissions: <a href="/setup">/setup</a> asks for them. Each kind you tick may need one more.</div>
+</div>
+
+<div class="card" id="igCard" hidden>
+  <h2>Ignored chatters</h2>
+  <form id="igAdd">
+    <select id="igPlatform" aria-label="Platform">
+      <option value="twitch">Twitch</option>
+      <option value="youtube">YouTube</option>
+    </select>
+    <input id="igKey" placeholder="login, e.g. nightbot" autocomplete="off" spellcheck="false">
+    <button class="primary">Ignore</button>
+  </form>
+  <div class="chips" id="igList"></div>
+  <div id="igErr" class="err"></div>
+  <div class="toolbar"><button id="igBots">Add common Twitch bots</button></div>
+  <div class="hint">Their chat never reaches the overlay or the dock, and what they already said is cleared. Subs, gifts and Super Chats still show. Twitch takes the login name; YouTube takes the channel ID (<code>UC…</code>, or paste their channel address), since display names there aren’t unique.</div>
 </div>
 
 <div class="card">
@@ -419,6 +450,91 @@ document.getElementById('evToggle').onclick = async () => {
   }
 };
 
+// Ignored chatters: a duplexchat card with its own route. A server without
+// the route (404) leaves the card hidden.
+const COMMON_BOTS = ['nightbot', 'streamelements', 'streamlabs', 'moobot', 'fossabot', 'sery_bot', 'wizebot'];
+const igErr = document.getElementById('igErr');
+let ignore = { twitch: [], youtube: [] };
+function renderIgnore(list) {
+  const card = document.getElementById('igCard');
+  if (!list) { card.hidden = true; return; }
+  card.hidden = false;
+  ignore = { twitch: list.twitch || [], youtube: list.youtube || [] };
+  const box = document.getElementById('igList');
+  box.textContent = '';
+  for (const platform of ['twitch', 'youtube']) {
+    for (const key of ignore[platform]) {
+      const chip = document.createElement('span');
+      chip.className = 'chip';
+      const pf = document.createElement('span');
+      pf.className = 'pf ' + platform;
+      pf.textContent = platform === 'twitch' ? 'Twitch' : 'YouTube';
+      const code = document.createElement('code');
+      code.textContent = key;
+      code.title = key;
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.textContent = '×';
+      del.title = 'Show their chat again';
+      del.onclick = () => saveIgnore({ ...ignore, [platform]: ignore[platform].filter(k => k !== key) });
+      chip.append(pf, code, del);
+      box.appendChild(chip);
+    }
+  }
+  if (!box.childElementCount) {
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = 'Nobody yet — everyone’s chat shows.';
+    box.appendChild(empty);
+  }
+}
+async function saveIgnore(list) {
+  try {
+    const r = await write('/api/ignore', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(list),
+    });
+    if (r.ok) renderIgnore(await r.json());
+    return r.ok;
+  } catch (e) {
+    igErr.textContent = 'The server isn’t answering';
+    return false;
+  }
+}
+async function refreshIgnore() {
+  try {
+    const r = await fetch('/api/ignore', { cache: 'no-store' });
+    renderIgnore(r.ok ? await r.json() : null);
+  } catch (e) {}
+}
+document.getElementById('igPlatform').onchange = e => {
+  document.getElementById('igKey').placeholder = e.target.value === 'twitch'
+    ? 'login, e.g. nightbot' : 'channel ID (UC…) or channel address';
+};
+document.getElementById('igAdd').addEventListener('submit', async e => {
+  e.preventDefault();
+  const platform = document.getElementById('igPlatform').value;
+  const input = document.getElementById('igKey');
+  let key = input.value.trim();
+  if (platform === 'twitch') {
+    // a pasted twitch.tv/name link or @name works too
+    const m = key.match(/twitch\.tv\/([A-Za-z0-9_]+)/i);
+    key = (m ? m[1] : key).replace(/^@/, '').toLowerCase();
+  } else {
+    const m = key.match(/UC[A-Za-z0-9_-]{22}/);
+    if (!m) { igErr.textContent = 'That needs a YouTube channel ID (UC…) or a youtube.com/channel/UC… address'; return; }
+    key = m[0];
+  }
+  if (!key) return;
+  igErr.textContent = '';
+  if (ignore[platform].includes(key) || await saveIgnore({ ...ignore, [platform]: [...ignore[platform], key] })) input.value = '';
+});
+document.getElementById('igBots').onclick = () => {
+  const twitch = [...ignore.twitch, ...COMMON_BOTS.filter(b => !ignore.twitch.includes(b))];
+  saveIgnore({ ...ignore, twitch });
+};
+
 // Don’t rely on the SSE push alone: every action fetches
 // the fresh list right away, plus a periodic refresh as a safety net.
 async function refresh() {
@@ -429,6 +545,7 @@ async function refresh() {
     document.getElementById('ver').textContent = s.version ? 'v' + s.version : '';
     connEl.style.visibility = 'hidden';
     refreshEvents();
+    refreshIgnore();
   } catch (e) {
     connEl.style.visibility = 'visible';
   }
