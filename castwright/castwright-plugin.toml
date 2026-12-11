@@ -13,7 +13,7 @@ version = "0.0.0-dev"
 api = "1"
 licence = "MIT"
 homepage = "https://github.com/castwright/duplexchat"
-description = "Twitch and YouTube chat in one feed."
+description = "Two-way stream chat: one feed in, replies out. Twitch and YouTube today."
 
 permissions = [
   "chat:publish",
