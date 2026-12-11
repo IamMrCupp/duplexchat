@@ -115,6 +115,8 @@
 <script src="/dock-logic.js"></script>
 <script src="/event-lines.js"></script>
 <script src="/theme-link.js"></script>
+<script src="/theme-preview.js"></script>
+<script src="/font-faces.js"></script>
 <script>
 'use strict';
 const L = window.DockLogic;
@@ -126,6 +128,12 @@ const TL = window.ThemeLink;
 const THEME_PIN = TL.pinned(new URLSearchParams(location.search));
 const themeLink = document.getElementById('theme');
 if (THEME_PIN !== null) TL.apply(themeLink, 'dock', THEME_PIN);
+// ?preview=1 in the theme editor's frame: sample chat and the editor's draft theme (theme-preview.js)
+const TP = window.ThemePreview;
+const PREVIEW = TP.active(new URLSearchParams(location.search), window);
+if (PREVIEW) TP.attach(document, themeLink, window);
+// a theme's --font can name a file from the fonts folder, as ?font= does on the overlay
+window.FontFaces.register(document);
 const LIMIT = 500;                 // lines kept for scrollback
 const LABEL = { twitch: 'Twitch', youtube: 'YouTube', both: 'Both' };
 const feed = document.getElementById('feed');
@@ -231,6 +239,10 @@ feed.addEventListener('click', e => {
   textEl.focus();
 });
 
+if (PREVIEW) {
+  for (const m of TP.lines()) add(m, true);
+  toBottom();
+} else {
 const es = new EventSource('/events');
 es.onmessage = e => {
   let d;
@@ -249,6 +261,7 @@ es.onmessage = e => {
     case 'theme': if (TL.reloads('dock', THEME_PIN, d)) TL.apply(themeLink, 'dock', null, Date.now()); break;
   }
 };
+}
 
 // ---------- sending ----------
 // No local echo: what I sent shows up when the platform hands it back through

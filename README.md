@@ -30,7 +30,8 @@ folder and picks up where it left off — see [Coming from multichat](#coming-fr
 - Messages appear one at a time with a smooth animation, and the top one is
   never cut off — if it doesn't fit, it scrolls away.
 - Themes for the overlay and the dock: a few built in, your own as plain CSS
-  files, picked in the panel and switched live. See [Themes](#themes).
+  files or made in the theme editor, picked in the panel and switched live.
+  See [Themes](#themes).
 - Reading needs no keys and no sign-in. Replying and stream info are opt-in, one
   platform at a time.
 - Twitch follows, channel-point redemptions and hype trains — and polls,
@@ -302,7 +303,26 @@ Built in:
 There's no light overlay theme on purpose — light bubbles over video look out
 of place. Write one if you want it.
 
-**Your own:** a theme is a CSS file loaded after the page's own style, so it
+**The theme editor** — the panel's **Open the theme editor**, or
+`/theme-editor` — makes one without opening a CSS file. Pick the overlay or the
+dock, start from the built-in look, a preset or one of yours, and change it
+with colour pickers, sliders and a font box. The preview is the real overlay or
+dock with sample chat from both platforms — a Super Chat, a sub, a raid,
+badges, emotes and the viewer bar — and it changes as you do, so what you see
+there is what goes on stream. Put a scene behind it to check it over something
+busy or light.
+
+**Save** writes the theme to `themes/overlay/` or `themes/dock/`; **Save and
+use** also picks it in the panel. Saving over the theme in use updates every
+open overlay and dock straight away. You can't save over a preset — save it
+under a name of your own and the preset stays as it was.
+
+What it writes is a plain CSS file, the same as one you'd write by hand: the
+variables you changed, in one block between two marker comments at the end of
+the file. The editor only ever rewrites that block. Open the file later and add
+your own rules above or below it — the editor keeps them as they are.
+
+**By hand:** a theme is a CSS file loaded after the page's own style, so it
 only needs what it changes — usually a few variables:
 
 ```css
@@ -461,7 +481,8 @@ Behaviour is meant to be identical — that's the point of the port. What isn't:
   and the rest, so multichat never showed them. See [Twitch events](#twitch-events).
 - **Ignored chatters.** multichat showed everyone. See
   [Ignored chatters](#ignored-chatters).
-- **Themes** for the overlay and the dock. See [Themes](#themes).
+- **Themes** for the overlay and the dock, and an editor to make them. See
+  [Themes](#themes).
 - **Your `overlay.css` lives in the app folder.** In multichat you edited
   `public/overlay.css` in place. Here the pages are built into the executable,
   so your copy goes next to `config.json` and replaces the built-in one while
@@ -513,14 +534,6 @@ needed for that and nothing else.
   is on another machine). `replyTo` is written by the dock — it remembers which
   source each platform replies to. `infoPresets` is written by the stream info
   panel.
-
-## Planned
-
-After 1.0:
-
-- **An in-app theme editor** ([#172](https://github.com/castwright/duplexchat/issues/172))
-  — colour pickers, sliders and a live preview, saving a plain CSS file you can
-  still edit by hand.
 
 ## Support
 

@@ -163,3 +163,66 @@ func TestThemeFiles(t *testing.T) {
 		t.Errorf("unwired: %d %q", rec.Code, rec.Body)
 	}
 }
+
+func putTheme(t *testing.T, s *Server, path, body, token string) *httptest.ResponseRecorder {
+	t.Helper()
+	r := httptest.NewRequest(http.MethodPut, path, strings.NewReader(body))
+	r.RemoteAddr, r.Host = "127.0.0.1:50000", "127.0.0.1:3131"
+	r.Header.Set("Origin", "http://127.0.0.1:3131")
+	if token != "" {
+		r.Header.Set("X-Dock-Token", token)
+	}
+	rec := httptest.NewRecorder()
+	s.ServeHTTP(rec, r)
+	return rec
+}
+
+func TestSaveTheme(t *testing.T) {
+	th := &fakeThemes{saved: config.ThemeChoices(map[string]any{"overlay": "Brand"})}
+	s, dir := themeServer(t, th)
+	for _, c := range []struct {
+		path, body, token string
+		code              int
+	}{
+		{"/themes/overlay/Neon.css", ":root{}", "", 403}, // gated like the panel
+		{"/themes/overlay/Neon.css", ":root{--size:20px}", "tok", 200},
+		{"/themes/overlay/My%20Theme.css", ":root{}", "tok", 200},
+		{"/themes/overlay/minimal.css", ":root{}", "tok", 409}, // a preset's name
+		{"/themes/overlay/brand.css", ":root{}", "tok", 409},   // Brand in other capitals
+		{"/themes/overlay/default.css", ":root{}", "tok", 400},
+		{"/themes/overlay/..%2Fdock%2Fx.css", ":root{}", "tok", 400},
+		{"/themes/panel/x.css", ":root{}", "tok", 400},
+		{"/themes/overlay/x", ":root{}", "tok", 404},
+		{"/themes/overlay/Bin.css", "\xff\xfe", "tok", 400},
+		{"/themes/overlay/Huge.css", strings.Repeat("a", 64<<10+1), "tok", 400},
+	} {
+		if rec := putTheme(t, s, c.path, c.body, c.token); rec.Code != c.code {
+			t.Errorf("PUT %s (token %q): %d %s, want %d", c.path, c.token, rec.Code, rec.Body, c.code)
+		}
+	}
+	if b, _ := os.ReadFile(filepath.Join(dir, "overlay", "Neon.css")); string(b) != ":root{--size:20px}" {
+		t.Errorf("Neon.css = %q", b)
+	}
+	if rec := get(t, s, "/themes/overlay/My%20Theme.css"); rec.Code != 200 {
+		t.Errorf("a name with a space: %d", rec.Code)
+	}
+	if len(th.sets) != 0 {
+		t.Errorf("saving a theme nobody uses picked it: %v", th.sets)
+	}
+	// saving the one in use reloads the pages: the same choice, sent again
+	rec := putTheme(t, s, "/themes/overlay/Brand.css", "/* new brand */", "tok")
+	if rec.Code != 200 || strings.Join(th.sets, " ") != "overlay=Brand" {
+		t.Errorf("saving the theme in use: %d %s, sets %v", rec.Code, rec.Body, th.sets)
+	}
+	if !strings.Contains(rec.Body.String(), `"name":"Neon","custom":true`) {
+		t.Errorf("answer is the new state: %s", rec.Body)
+	}
+	if rec := get(t, s, "/theme/overlay.css"); rec.Body.String() != "/* new brand */" {
+		t.Errorf("saved theme now: %q", rec.Body)
+	}
+	// no themes folder: nowhere to save
+	s = New(Options{Pages: themePages, Port: 3131, Token: "tok", Themes: th})
+	if rec := putTheme(t, s, "/themes/overlay/Neon.css", ":root{}", "tok"); rec.Code != 503 {
+		t.Errorf("no folder: %d", rec.Code)
+	}
+}

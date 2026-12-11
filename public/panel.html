@@ -136,6 +136,11 @@
   }
   .toolbar { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
   /* --- themes --- */
+  a.btnlink {
+    display: inline-block; color: var(--ink); text-decoration: none; font-size: 14px;
+    background: #262019; border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px;
+  }
+  a.btnlink:hover { border-color: var(--acc); background: #2b241b; }
   .themes { display: flex; gap: 12px 26px; flex-wrap: wrap; }
   .themes label { display: flex; align-items: center; gap: 10px; color: var(--mut); font-size: 13.5px; }
   /* --- settings table --- */
@@ -240,6 +245,7 @@
     next to <code>config.json</code>; it shows up here. <code>?theme=name</code> on one overlay or
     dock address pins it to that theme instead.
   </div>
+  <div class="toolbar"><a class="btnlink" href="/theme-editor" target="_blank">Open the theme editor</a></div>
   <div class="err" id="thErr"></div>
 </div>
 

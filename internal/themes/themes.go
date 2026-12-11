@@ -9,6 +9,7 @@
 package themes
 
 import (
+	"errors"
 	"io/fs"
 	"os"
 	"path"
@@ -125,6 +126,73 @@ func (c Catalog) Read(kind, name string) ([]byte, bool) {
 		}
 	}
 	return nil, false
+}
+
+// MaxSize is the most a saved theme may hold. A theme is a page of
+// variables and a few rules; this is room for far more than that.
+const MaxSize = 64 << 10
+
+// Why Save turns a theme down.
+var (
+	ErrNoFolder = errors.New("no themes folder to save into")
+	ErrName     = errors.New("not a theme name: letters, digits, spaces, '-', '_' and '.', up to 64, and not \"default\"")
+	ErrPreset   = errors.New("that's a built-in preset's name: save it under a name of your own")
+	ErrTaken    = errors.New("a theme with that name in other capitals is already in the folder")
+	ErrTooBig   = errors.New("theme too large")
+)
+
+// Save writes kind's theme name into the user's folder (#172), replacing a
+// file of the same name. It won't take "default", a preset's name (unless
+// the user's folder already has a file that replaces that preset), or a
+// name that differs from a file already there only in capitals: on macOS
+// and Windows those are the same file.
+func (c Catalog) Save(kind, name string, css []byte) error {
+	if c.Dir == "" {
+		return ErrNoFolder
+	}
+	if !ValidKind(kind) || !ValidName(name) || strings.EqualFold(name, config.DefaultTheme) {
+		return ErrName
+	}
+	if len(css) > MaxSize {
+		return ErrTooBig
+	}
+	dir := filepath.Join(c.Dir, kind)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	mine := false
+	if entries, err := os.ReadDir(dir); err == nil {
+		for _, e := range entries {
+			n, ok := cssName(e.Name())
+			if !ok {
+				continue
+			}
+			if n == name {
+				mine = true
+			} else if strings.EqualFold(n, name) {
+				return ErrTaken
+			}
+		}
+	}
+	if !mine && c.Builtin != nil {
+		if _, err := fs.Stat(c.Builtin, path.Join(kind, name+".css")); err == nil {
+			return ErrPreset
+		}
+	}
+	// A whole file or none: write beside it, then swap it in.
+	tmp, err := os.CreateTemp(dir, ".save-*.tmp")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name())
+	if _, err := tmp.Write(css); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), filepath.Join(dir, name+".css"))
 }
 
 // cssName is a .css file's name without the extension. Only a lower-case

@@ -5,9 +5,11 @@ import (
 	"errors"
 	"io"
 	"io/fs"
+	"log"
 	"net/http"
 	"net/url"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/castwright/duplexchat/internal/config"
 	"github.com/castwright/duplexchat/internal/themes"
@@ -56,6 +58,7 @@ func (s *Server) themeState(saved config.Object) map[string]ThemeKind {
 //	GET  /api/themes                each page's saved theme and the list to pick from
 //	POST /api/themes                {"kind": "overlay", "name": "minimal"}, gated like the panel
 //	GET  /themes/<kind>/<name>.css  one theme, for ?theme=name
+//	PUT  /themes/<kind>/<name>.css  save one from the theme editor (#172), gated like the panel
 //	GET  /theme/<kind>.css          the saved theme for that page, empty for the default
 func (s *Server) themeRoutes(w http.ResponseWriter, r *http.Request) bool {
 	p := r.URL.Path
@@ -71,6 +74,8 @@ func (s *Server) themeRoutes(w http.ResponseWriter, r *http.Request) bool {
 		}
 	case r.Method == http.MethodGet && strings.HasPrefix(p, "/themes/"):
 		s.serveTheme(w, r)
+	case r.Method == http.MethodPut && strings.HasPrefix(p, "/themes/"):
+		s.saveTheme(w, r)
 	case r.Method == http.MethodGet && strings.HasPrefix(p, "/theme/") && strings.HasSuffix(p, ".css"):
 		kind := strings.TrimSuffix(strings.TrimPrefix(p, "/theme/"), ".css")
 		if !themes.ValidKind(kind) {
@@ -120,16 +125,77 @@ func (s *Server) setTheme(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, s.themeState(s.opts.Themes.SetTheme(body.Kind, body.Name)))
 }
 
-// serveTheme is GET /themes/<kind>/<name>.css: the user's file, else the
-// preset, by name only — nothing with a path in it.
-func (s *Server) serveTheme(w http.ResponseWriter, r *http.Request) {
-	rest, err := url.PathUnescape(strings.TrimPrefix(r.URL.EscapedPath(), "/themes/"))
-	kind, file, ok := strings.Cut(rest, "/")
-	if err != nil || !ok || !strings.HasSuffix(file, ".css") {
+// saveTheme is PUT /themes/<kind>/<name>.css: the body is the whole file.
+// Saving over the theme a page is using reloads it on every open page, the
+// same as picking it in the panel.
+func (s *Server) saveTheme(w http.ResponseWriter, r *http.Request) {
+	kind, name, ok := themeFile(r)
+	if !ok {
 		notFound(w)
 		return
 	}
-	css, found := s.catalog().Read(kind, strings.TrimSuffix(file, ".css"))
+	if !s.guard(w, r, "") {
+		return
+	}
+	css, err := io.ReadAll(http.MaxBytesReader(w, r.Body, themes.MaxSize))
+	if err != nil {
+		var tooBig *http.MaxBytesError
+		if errors.As(err, &tooBig) {
+			writeJSON(w, http.StatusBadRequest, errBody{"theme too large"})
+			return
+		}
+		panic(err)
+	}
+	if !utf8.Valid(css) {
+		writeJSON(w, http.StatusBadRequest, errBody{"a theme is text (UTF-8)"})
+		return
+	}
+	switch err := s.catalog().Save(kind, name, css); {
+	case err == nil:
+	case errors.Is(err, themes.ErrPreset), errors.Is(err, themes.ErrTaken):
+		writeJSON(w, http.StatusConflict, errBody{err.Error()})
+		return
+	case errors.Is(err, themes.ErrNoFolder):
+		writeJSON(w, http.StatusServiceUnavailable, errBody{err.Error()})
+		return
+	case errors.Is(err, themes.ErrName), errors.Is(err, themes.ErrTooBig):
+		writeJSON(w, http.StatusBadRequest, errBody{err.Error()})
+		return
+	default:
+		log.Printf("themes: saving %s/%s: %v", kind, name, err)
+		writeJSON(w, http.StatusInternalServerError, errBody{"couldn't write the file"})
+		return
+	}
+	if s.opts.Themes == nil {
+		writeJSON(w, http.StatusOK, struct{}{})
+		return
+	}
+	saved := s.opts.Themes.Themes()
+	if saved.Theme(kind) == name {
+		saved = s.opts.Themes.SetTheme(kind, name) // the same choice: open pages reload it
+	}
+	writeJSON(w, http.StatusOK, s.themeState(saved))
+}
+
+// themeFile is the kind and name in a /themes/<kind>/<name>.css path.
+func themeFile(r *http.Request) (kind, name string, ok bool) {
+	rest, err := url.PathUnescape(strings.TrimPrefix(r.URL.EscapedPath(), "/themes/"))
+	kind, file, cut := strings.Cut(rest, "/")
+	if err != nil || !cut || !strings.HasSuffix(file, ".css") {
+		return "", "", false
+	}
+	return kind, strings.TrimSuffix(file, ".css"), true
+}
+
+// serveTheme is GET /themes/<kind>/<name>.css: the user's file, else the
+// preset, by name only — nothing with a path in it.
+func (s *Server) serveTheme(w http.ResponseWriter, r *http.Request) {
+	kind, name, ok := themeFile(r)
+	if !ok {
+		notFound(w)
+		return
+	}
+	css, found := s.catalog().Read(kind, name)
 	if !found {
 		notFound(w)
 		return
