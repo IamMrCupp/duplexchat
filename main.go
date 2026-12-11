@@ -65,6 +65,10 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 	}
 	fontsDir := filepath.Join(dir, "fonts")
 	os.MkdirAll(fontsDir, 0o755) // the user drops fonts in here; failing is fine
+	themesDir := filepath.Join(dir, "themes")
+	for _, kind := range config.ThemeKinds {
+		os.MkdirAll(filepath.Join(themesDir, kind), 0o755) // the user's own themes; failing is fine
+	}
 	log := applog.NewTo(filepath.Join(dir, "error.log"), stderr)
 	cfgPath := filepath.Join(dir, "config.json")
 	cfg := config.Load(cfgPath)
@@ -198,6 +202,8 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		Events:       feed,
 		FontsDir:     fontsDir,
 		OverlayCSS:   filepath.Join(dir, "overlay.css"),
+		ThemesDir:    themesDir,
+		Themes:       chats,
 		Log:          log.Write,
 		Disabled: func() string {
 			if sendLock.Held {

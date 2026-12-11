@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -175,5 +176,49 @@ func TestIgnoreLoadAndSave(t *testing.T) {
 	got, _ = Encode(Saved{Host: "h", Port: float64(1), Ignore: Ignore{Twitch: []string{}, YouTube: []string{}}}.Object())
 	if strings.Contains(string(got), "ignore") {
 		t.Errorf("empty lists should leave the key out:\n%s", got)
+	}
+}
+
+// #171: themes is a duplexchat key, read and written like ignore.
+func TestThemeChoices(t *testing.T) {
+	for _, tc := range []struct {
+		in   any
+		want Object
+	}{
+		{nil, nil},
+		{"minimal", nil},
+		{map[string]any{}, nil},
+		{map[string]any{"overlay": "minimal", "dock": "light"}, Object{{"overlay", "minimal"}, {"dock", "light"}}},
+		{map[string]any{"dock": "light", "overlay": " minimal "}, Object{{"overlay", "minimal"}, {"dock", "light"}}},
+		{map[string]any{"overlay": "default", "dock": 3, "panel": "x"}, nil},
+		{Object{{"dock", "light"}}, Object{{"dock", "light"}}},
+	} {
+		if got := ThemeChoices(tc.in); !reflect.DeepEqual(got, tc.want) {
+			t.Errorf("ThemeChoices(%v) = %v, want %v", tc.in, got, tc.want)
+		}
+	}
+	c := Object{{"overlay", "minimal"}}
+	if c.Theme("overlay") != "minimal" || c.Theme("dock") != DefaultTheme {
+		t.Errorf("Theme: %q %q", c.Theme("overlay"), c.Theme("dock"))
+	}
+}
+
+func TestThemesRoundTrip(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.json")
+	if err := (Saved{Sources: nil}).Write(path); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(path); strings.Contains(string(b), "themes") {
+		t.Errorf("no themes chosen still wrote the key:\n%s", b)
+	}
+	if err := (Saved{Themes: Object{{"overlay", "minimal"}}}).Write(path); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(path)
+	if !strings.Contains(string(b), "\"themes\": {\n    \"overlay\": \"minimal\"\n  }") {
+		t.Errorf("written:\n%s", b)
+	}
+	if got := ThemeChoices(Load(path).Themes); !reflect.DeepEqual(got, Object{{"overlay", "minimal"}}) {
+		t.Errorf("read back: %v", got)
 	}
 }

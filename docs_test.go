@@ -190,7 +190,7 @@ func TestReadmeOverlayParametersMatchTheOverlay(t *testing.T) {
 		documented[m[1]] = true
 	}
 	read := map[string]bool{}
-	for _, f := range []string{"overlay.html", "overlay-options.js", "viewer-bar.js", "event-lines.js"} {
+	for _, f := range []string{"overlay.html", "overlay-options.js", "viewer-bar.js", "event-lines.js", "theme-link.js"} {
 		b, err := os.ReadFile(filepath.Join("public", f))
 		if err != nil {
 			t.Fatal(err)

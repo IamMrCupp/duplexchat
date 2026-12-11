@@ -29,8 +29,8 @@ folder and picks up where it left off — see [Coming from multichat](#coming-fr
   messages from the overlay too.
 - Messages appear one at a time with a smooth animation, and the top one is
   never cut off — if it doesn't fit, it scrolls away.
-- The overlay's look is yours to change: URL options for the quick stuff, your
-  own `overlay.css` for the rest. See [Overlay parameters](#overlay-parameters).
+- Themes for the overlay and the dock: a few built in, your own as plain CSS
+  files, picked in the panel and switched live. See [Themes](#themes).
 - Reading needs no keys and no sign-in. Replying and stream info are opt-in, one
   platform at a time.
 - Twitch follows, channel-point redemptions and hype trains — and polls,
@@ -53,8 +53,9 @@ megarohas's copyright notice is kept in [LICENSE](LICENSE).
 
 Grab the archive for your machine from
 [Releases](https://github.com/castwright/duplexchat/releases), unpack it, and run
-the executable. `config.json`, the `fonts` folder and `error.log` appear next to it,
-and that's where your own `overlay.css` goes if you restyle the overlay.
+the executable. `config.json`, the `fonts` and `themes` folders and `error.log`
+appear next to it, and that's where your own `overlay.css` goes if you restyle
+the overlay.
 
 | System | Archive |
 |---|---|
@@ -254,6 +255,7 @@ Append them to the overlay URL, joined with `&`, for example
 | `viewersoffline=hide` | drop a platform's chip while it isn't live |
 | `viewersfmt=full` | never abbreviate — `12,345` instead of `12.3K` |
 | `events=follow,redemption` | show only these Twitch event lines; `events=none` hides them all. Chat, subs and raids always show. Default: every kind except ad breaks |
+| `theme=minimal` | this overlay always uses that theme, whatever the panel says; `theme=default` for the built-in look. See [Themes](#themes) |
 
 **Twitch event lines** (follows, channel-point redemptions, hype trains
 starting and ending, and polls, predictions, shoutouts, charity donations and
@@ -275,7 +277,55 @@ built-in copy is inside the executable; to restyle, save
 `config.json`), edit it, and press **Refresh** on the browser source in OBS. No
 restart. While that file is there it replaces the built-in style; delete it to
 go back. A new release can add variables to the built-in copy, so compare
-against `/overlay.css` after upgrading if something new looks unstyled.
+against `/overlay.css` after upgrading if something new looks unstyled. For
+most restyles a [theme](#themes) is the lighter touch: it only lists what it
+changes.
+
+## Themes
+
+Pick a theme for the overlay and one for the dock in the panel's **Themes**
+card. Open overlays and docks switch straight away — no Refresh in OBS, which
+matters under Castwright, where you can't edit the overlay's address. The pick
+is saved in `config.json`.
+
+Built in:
+
+| Page | Theme | Looks like |
+|---|---|---|
+| Overlay | `default` | the dark bubbles you know |
+| Overlay | `minimal` | no bubble — text with a shadow, for over gameplay |
+| Overlay | `high-contrast` | solid black bubbles, bigger white text; readable over busy scenes and on small screens |
+| Dock | `default` | the dark dock you know |
+| Dock | `light` | for a light desktop or OBS theme |
+| Dock | `high-contrast` | black and white, bright accent, bigger text |
+
+There's no light overlay theme on purpose — light bubbles over video look out
+of place. Write one if you want it.
+
+**Your own:** a theme is a CSS file loaded after the page's own style, so it
+only needs what it changes — usually a few variables:
+
+```css
+/* themes/overlay/brand.css */
+:root {
+  --bg: rgba(20, 8, 40, 0.8);
+  --radius: 0px;
+  --font: "Rubik", sans-serif;
+}
+```
+
+Put it in `themes/overlay/` or `themes/dock/` in the app folder (both are made
+on first run) and it's in the panel's list, no restart. The overlay's variables
+are at the top of `/overlay.css`; the dock's are at the top of its page
+(`--bg`, `--card`, `--ink`, `--acc`, …). The presets are a good starting point:
+save `/themes/overlay/minimal.css`, rename it and edit. A file with a preset's
+name replaces that preset. Only lower-case `.css` counts.
+
+**Per source:** `?theme=name` on an overlay or dock address pins that one page
+to a theme and ignores the panel — for two overlays in one scene, say.
+`?size=`, `?bg=` and `?font=` still win over any theme.
+
+Themes sit on top of your app-folder `overlay.css` if you have one.
 
 ## Viewer bar
 
@@ -411,6 +461,7 @@ Behaviour is meant to be identical — that's the point of the port. What isn't:
   and the rest, so multichat never showed them. See [Twitch events](#twitch-events).
 - **Ignored chatters.** multichat showed everyone. See
   [Ignored chatters](#ignored-chatters).
+- **Themes** for the overlay and the dock. See [Themes](#themes).
 - **Your `overlay.css` lives in the app folder.** In multichat you edited
   `public/overlay.css` in place. Here the pages are built into the executable,
   so your copy goes next to `config.json` and replaces the built-in one while
@@ -467,10 +518,6 @@ needed for that and nothing else.
 
 After 1.0:
 
-- **Themes** ([#171](https://github.com/castwright/duplexchat/issues/171)) — a
-  `themes/` folder and `?theme=name`, a few presets to start from, and separate
-  themes for the overlay and the dock. Your `overlay.css` keeps working
-  underneath.
 - **An in-app theme editor** ([#172](https://github.com/castwright/duplexchat/issues/172))
   — colour pickers, sliders and a live preview, saving a plain CSS file you can
   still edit by hand.

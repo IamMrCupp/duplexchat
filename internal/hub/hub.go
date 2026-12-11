@@ -282,6 +282,19 @@ func (h *Hub) Viewers(v any) {
 	})
 }
 
+// Theme tells the pages that kind's saved theme is now name (#171). It goes
+// to pages only and isn't kept: a page that connects later loads the saved
+// theme with its first request.
+func (h *Hub) Theme(kind, name string) {
+	h.do(func() {
+		h.sendClients(sse(frame(struct {
+			Type string `json:"type"`
+			Kind string `json:"kind"`
+			Name string `json:"name"`
+		}{"theme", kind, name})))
+	})
+}
+
 // Notify sends v to listeners only: never kept, never on a page. It's how
 // a reader's typed events reach the Castwright adapter without changing
 // what the overlay gets.

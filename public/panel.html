@@ -135,6 +135,9 @@
     background: var(--field); border-radius: 5px; padding: 1px 6px;
   }
   .toolbar { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  /* --- themes --- */
+  .themes { display: flex; gap: 12px 26px; flex-wrap: wrap; }
+  .themes label { display: flex; align-items: center; gap: 10px; color: var(--mut); font-size: 13.5px; }
   /* --- settings table --- */
   table { width: 100%; border-collapse: collapse; }
   td { padding: 8px 10px; border-top: 1px solid var(--line2); vertical-align: top; }
@@ -225,6 +228,21 @@
   </div>
 </div>
 
+<div class="card" id="thCard" hidden>
+  <h2>Themes</h2>
+  <div class="themes">
+    <label>Overlay <select id="thOverlay"></select></label>
+    <label>Dock <select id="thDock"></select></label>
+  </div>
+  <div class="hint">
+    Open overlays and docks switch straight away — no refresh in OBS. To make your own, put a
+    <code>.css</code> file in the <code>themes/overlay</code> or <code>themes/dock</code> folder
+    next to <code>config.json</code>; it shows up here. <code>?theme=name</code> on one overlay or
+    dock address pins it to that theme instead.
+  </div>
+  <div class="err" id="thErr"></div>
+</div>
+
 <div class="card">
   <h2>Overlay settings</h2>
   <table>
@@ -238,6 +256,7 @@
     <tr><td class="p">?ts=1</td><td class="d">show each message’s time</td></tr>
     <tr><td class="p">?origcolors=1</td><td class="d">Twitch’s own name colours instead of the pastel palette</td></tr>
     <tr><td class="p">?limit=40</td><td class="d">most messages kept on the page (default 60)</td></tr>
+    <tr><td class="p">?theme=minimal</td><td class="d">this overlay always uses that theme, whatever the Themes card says (<code>default</code> for the built-in look)</td></tr>
   </table>
   <div class="hint">Add settings to the end of the overlay address, joined with <code>&amp;</code>: <code>/overlay?size=20&amp;dir=top&amp;fade=30</code></div>
 </div>
@@ -451,6 +470,61 @@ document.getElementById('evToggle').onclick = async () => {
   }
 };
 
+// Themes (#171): a duplexchat card with its own route. A server without the
+// route (404) leaves the card hidden.
+const thErr = document.getElementById('thErr');
+const TH_SELECT = { overlay: 'thOverlay', dock: 'thDock' };
+function renderThemes(t) {
+  const card = document.getElementById('thCard');
+  if (!t) { card.hidden = true; return; }
+  card.hidden = false;
+  for (const kind of Object.keys(TH_SELECT)) {
+    const sel = document.getElementById(TH_SELECT[kind]);
+    const k = t[kind];
+    if (!k || document.activeElement === sel) continue;   // don't redraw under an open list
+    sel.textContent = '';
+    for (const c of k.themes) {
+      const o = document.createElement('option');
+      o.value = c.name;
+      o.textContent = c.name + (c.custom ? ' (yours)' : '');
+      sel.appendChild(o);
+    }
+    if (k.missing) {
+      const o = document.createElement('option');
+      o.value = k.theme;
+      o.textContent = k.theme + ' (file missing: built-in look)';
+      o.disabled = true;
+      sel.appendChild(o);
+    }
+    sel.value = k.theme;
+  }
+}
+async function refreshThemes() {
+  try {
+    const r = await fetch('/api/themes', { cache: 'no-store' });
+    renderThemes(r.ok ? await r.json() : null);
+  } catch (e) {}
+}
+async function setTheme(kind, name) {
+  thErr.textContent = '';
+  try {
+    const r = await write('/api/themes', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ kind, name }),
+    });
+    const body = await r.json().catch(() => null);
+    document.activeElement.blur();
+    if (r.ok) renderThemes(body);
+    else { thErr.textContent = (body && body.error) || 'Couldn’t save the theme'; refreshThemes(); }
+  } catch (e) {
+    thErr.textContent = 'The server isn’t answering';
+  }
+}
+for (const kind of Object.keys(TH_SELECT)) {
+  document.getElementById(TH_SELECT[kind]).onchange = e => setTheme(kind, e.target.value);
+}
+
 // Ignored chatters: a duplexchat card with its own route. A server without
 // the route (404) leaves the card hidden.
 const COMMON_BOTS = ['nightbot', 'streamelements', 'streamlabs', 'moobot', 'fossabot', 'sery_bot', 'wizebot'];
@@ -547,6 +621,7 @@ async function refresh() {
     connEl.style.visibility = 'hidden';
     refreshEvents();
     refreshIgnore();
+    refreshThemes();
   } catch (e) {
     connEl.style.visibility = 'visible';
   }

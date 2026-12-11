@@ -1,0 +1,12 @@
+/* duplexchat dock theme: high contrast (#171).
+   Black and white, a bright accent, bigger text, no italics. */
+:root {
+  --bg: #000000; --card: #0a0a0a; --field: #000000; --line: #8a8a8a;
+  --ink: #ffffff; --mut: #d4d4d4; --acc: #ffd23f; --err: #ff7070; --ok: #7dff7d;
+  --hover: #1e1e1e; --super: #2b2400; --time: #c4c4c4;
+  --tw-edge: #a970ff; --yt-edge: #ff5a4d;
+  --chip: #111111; --chip-glass: #111111ee; --chip-on: #2b2400; --on-acc: #000000;
+  --size: 16px;
+}
+.line { border-left-width: 3px; }
+.line.system, .line.member { font-style: normal; }

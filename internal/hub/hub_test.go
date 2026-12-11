@@ -403,3 +403,27 @@ func TestNotifyReachesListenersOnly(t *testing.T) {
 		t.Fatalf("history = %s, want m1 only", got)
 	}
 }
+
+// #171: a theme change goes to the pages only — not to listeners (the
+// Castwright adapter has no use for it), and not kept for later pages.
+func TestThemeGoesToPagesOnly(t *testing.T) {
+	h, srv := newHub(t, Options{})
+	s := open(t, srv)
+	s.next()
+	s.next()
+	frames, _, stop := h.Listen(4)
+	defer stop()
+	h.Theme("overlay", "minimal")
+	h.Status([]any{})
+	if f := s.next(); f["type"] != "theme" || f["kind"] != "overlay" || f["name"] != "minimal" {
+		t.Errorf("page frame = %v", f)
+	}
+	select {
+	case b := <-frames:
+		if !strings.Contains(string(b), `"type":"status"`) {
+			t.Errorf("listener got %s first, want the status frame", b)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("no listener frame")
+	}
+}
