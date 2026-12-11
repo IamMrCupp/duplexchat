@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.14.0](https://github.com/castwright/duplexchat/compare/v1.13.0...v1.14.0) (2026-12-11)
+
+
+### Features
+
+* **themes:** an in-app theme editor with a live preview ([25a2e33](https://github.com/castwright/duplexchat/commit/25a2e338c1f8c39d5b772401ebc96b0bc42237cd))
+
 ## [1.13.0](https://github.com/castwright/duplexchat/compare/v1.12.1...v1.13.0) (2026-12-11)
 
 
