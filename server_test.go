@@ -909,3 +909,90 @@ func TestBinaryUserOverlayCSS(t *testing.T) {
 		t.Errorf("after removing it: not the built-in copy")
 	}
 }
+
+// #171: themes through the binary — the presets are built in, a pick in the
+// panel is saved to config.json and reaches open pages, and a theme the user
+// drops in themes/overlay shows up without a restart.
+func TestBinaryThemes(t *testing.T) {
+	a := start(t, map[string]any{"port": freePort(t), "sources": []any{}})
+	for _, p := range []string{"/theme-link.js", "/themes/overlay/minimal.css", "/themes/overlay/high-contrast.css", "/themes/dock/light.css", "/themes/dock/high-contrast.css"} {
+		if code, hdr, body := a.get(t, p, ""); code != 200 || body == "" || !strings.HasPrefix(hdr.Get("Content-Type"), "text/") {
+			t.Errorf("%s: %d %q", p, code, hdr.Get("Content-Type"))
+		}
+	}
+	for _, kind := range []string{"overlay", "dock"} {
+		if fi, err := os.Stat(filepath.Join(a.dir, "themes", kind)); err != nil || !fi.IsDir() {
+			t.Errorf("themes/%s folder not made: %v", kind, err)
+		}
+	}
+	if _, _, body := a.get(t, "/overlay", ""); !strings.Contains(body, `href="/theme/overlay.css"`) || !strings.Contains(body, "/theme-link.js") {
+		t.Errorf("overlay doesn't link its theme")
+	}
+	if _, _, body := a.get(t, "/dock", ""); !strings.Contains(body, `href="/theme/dock.css"`) {
+		t.Errorf("dock doesn't link its theme")
+	}
+	if _, _, body := a.get(t, "/theme/overlay.css", ""); body != "" {
+		t.Errorf("nothing saved: /theme/overlay.css = %q, want empty", body)
+	}
+
+	// a page listening for the change
+	resp, err := http.Get(fmt.Sprintf("http://127.0.0.1:%d/events", a.port))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	frames := make(chan map[string]any, 16)
+	go func() {
+		sc := bufio.NewScanner(resp.Body)
+		sc.Buffer(make([]byte, 1<<20), 1<<20)
+		for sc.Scan() {
+			if line := sc.Text(); strings.HasPrefix(line, "data: ") {
+				var v map[string]any
+				if json.Unmarshal([]byte(line[6:]), &v) == nil {
+					frames <- v
+				}
+			}
+		}
+	}()
+
+	good := map[string]string{"origin": fmt.Sprintf("http://127.0.0.1:%d", a.port), "x-dock-token": a.token(t)}
+	if code, body := a.do(t, "POST", "/api/themes", good, `{"kind":"overlay","name":"minimal"}`); code != 200 {
+		t.Fatalf("set: %d %s", code, body)
+	}
+	deadline := time.After(5 * time.Second)
+	for got := false; !got; {
+		select {
+		case f := <-frames:
+			got = f["type"] == "theme" && f["kind"] == "overlay" && f["name"] == "minimal"
+		case <-deadline:
+			t.Fatal("no theme frame on /events")
+		}
+	}
+	_, _, minimal := a.get(t, "/themes/overlay/minimal.css", "")
+	if _, _, body := a.get(t, "/theme/overlay.css", ""); body != minimal {
+		t.Errorf("/theme/overlay.css isn't the saved preset")
+	}
+	saved, _ := os.ReadFile(filepath.Join(a.dir, "config.json"))
+	if !strings.Contains(string(saved), `"themes": {`) || !strings.Contains(string(saved), `"overlay": "minimal"`) {
+		t.Errorf("config.json:\n%s", saved)
+	}
+
+	// the user's own theme, no restart
+	os.WriteFile(filepath.Join(a.dir, "themes", "overlay", "brand.css"), []byte(":root { --radius: 0; }"), 0o644)
+	_, _, list := a.get(t, "/api/themes", "")
+	if !strings.Contains(list, `{"name":"brand","custom":true}`) {
+		t.Errorf("/api/themes doesn't list it: %s", list)
+	}
+	if code, body := a.do(t, "POST", "/api/themes", good, `{"kind":"overlay","name":"brand"}`); code != 200 {
+		t.Fatalf("set brand: %d %s", code, body)
+	}
+	if _, _, body := a.get(t, "/theme/overlay.css", ""); body != ":root { --radius: 0; }" {
+		t.Errorf("/theme/overlay.css = %q", body)
+	}
+	// back to the built-in look: the key leaves config.json
+	a.do(t, "POST", "/api/themes", good, `{"kind":"overlay","name":"default"}`)
+	saved, _ = os.ReadFile(filepath.Join(a.dir, "config.json"))
+	if strings.Contains(string(saved), "themes") {
+		t.Errorf("config.json after going back to default:\n%s", saved)
+	}
+}

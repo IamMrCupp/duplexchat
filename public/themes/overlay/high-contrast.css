@@ -1,0 +1,26 @@
+/* duplexchat overlay theme: high contrast (#171).
+   Solid black bubbles, bigger white text, heavier names. Reads over a busy
+   scene and on a small screen, and it's the accessibility option.
+   ?size= and ?bg= in the overlay address still win over this file. */
+:root {
+  --size: 20px;
+  --bg-opacity: 0.94;
+  --bg: rgba(0, 0, 0, var(--bg-opacity));
+  --text: #ffffff;
+  --name-weight: 800;
+  --radius: 6px;
+  --pad: 8px 12px;
+  --sys-color: #ffffff;
+  --shadow: 0 0 0 2px rgba(255, 255, 255, 0.2);
+  --viewers-bg: rgba(0, 0, 0, 0.94);
+}
+.msg { line-height: 1.4; }
+.msg.system { background: var(--bg); font-style: normal; font-size: 1em; }
+.time { opacity: 0.85; }
+/* Super Chats and memberships keep their colour cue, over solid black */
+.msg.super {
+  background: linear-gradient(90deg, var(--sc-body-t, rgba(255, 179, 0, 0.35)), transparent 65%), var(--bg);
+}
+.msg.member {
+  background: linear-gradient(90deg, rgba(43, 166, 64, 0.35), transparent 65%), var(--bg);
+}

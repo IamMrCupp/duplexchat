@@ -5,6 +5,7 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <title>duplexchat — overlay</title>
 <link rel="stylesheet" href="/overlay.css">
+<link rel="stylesheet" id="theme" href="/theme/overlay.css">
 </head>
 <body>
 <div id="viewers" class="vbar" hidden></div>
@@ -12,6 +13,7 @@
 <script src="/overlay-options.js"></script>
 <script src="/viewer-bar.js"></script>
 <script src="/event-lines.js"></script>
+<script src="/theme-link.js"></script>
 <script>
 'use strict';
 const q = new URLSearchParams(location.search);
@@ -24,6 +26,11 @@ const SHOW_BADGES = q.get('badges') !== '0';     // ?badges=0 — hide the role 
 // ?events=follow,redemption — only those event lines; ?events=none — none (event-lines.js)
 const EV = window.EventLines;
 const EVENTS = EV.filter(q, 'overlay');
+// ?theme=name — this overlay always uses that theme; without it, the one picked in the panel (theme-link.js)
+const TL = window.ThemeLink;
+const THEME_PIN = TL.pinned(q);
+const themeLink = document.getElementById('theme');
+if (THEME_PIN !== null) TL.apply(themeLink, 'overlay', THEME_PIN);
 
 // ?size=22 — font size in px; ?font=Name — a font (installed, or a file from the fonts folder:
 // every *.ttf/otf/woff/woff2 there is registered as an @font-face,
@@ -375,6 +382,7 @@ es.onmessage = e => {
     case 'remove': removeById(d.id); break;
     case 'removeAuthor': removeAuthor(d.source, d.key); break;
     case 'clear': clearSource(d.source || null); break;
+    case 'theme': if (TL.reloads('overlay', THEME_PIN, d)) TL.apply(themeLink, 'overlay', null, Date.now()); break;
   }
 };
 </script>

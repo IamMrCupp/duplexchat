@@ -28,6 +28,7 @@ var routes = map[string]string{
 	"/overlay-options.js": "overlay-options.js",
 	"/event-lines.js":     "event-lines.js", // not in multichat: event classes and ?events=
 	"/setup-logic.js":     "setup-logic.js", // not in multichat: /setup's permission wording
+	"/theme-link.js":      "theme-link.js",  // not in multichat: themes (#171)
 	"/favicon.svg":        "favicon.svg",
 }
 
@@ -63,7 +64,11 @@ type Options struct {
 	// (#173: in multichat the file sat on disk and was meant to be edited).
 	// "" or a missing file → the built-in copy.
 	OverlayCSS string
-	Log        func(string, any) // error.log; nil → ignored
+	// ThemesDir is the user's themes/ folder (themes/overlay, themes/dock);
+	// "" → only the built-in presets (#171).
+	ThemesDir string
+	Themes    Themes            // the saved theme per page; nil → /api/themes 404s and every page has the built-in look
+	Log       func(string, any) // error.log; nil → ignored
 
 	Port  int     // the port actually bound; Host and Origin must name it
 	Token string  // the per-process session token
@@ -126,6 +131,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.twitchEvents(rw, r) {
+		return
+	}
+	if s.themeRoutes(rw, r) {
 		return
 	}
 	if s.ignore(rw, r) {

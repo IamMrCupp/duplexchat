@@ -1,0 +1,21 @@
+/* duplexchat overlay theme: minimal (#171).
+   No bubble — just the text, with a shadow so it reads over anything.
+   Works over gameplay without boxing anything in.
+   Make your own: copy this into the app folder's themes/overlay/ under a
+   new name, edit it, and pick it in the panel. The variables are listed at
+   the top of /overlay.css. */
+:root {
+  --bg: transparent;
+  --shadow: none;
+  --pad: 2px 4px;
+  --line-gap: 4px;
+  --sys-color: #e8e8f0;
+  --viewers-bg: transparent;
+  --viewers-shadow: none;
+}
+.msg, .vbar {
+  text-shadow: 0 0 2px #000, 0 1px 3px #000, 0 0 10px rgba(0, 0, 0, 0.75);
+}
+.msg.system { background: transparent; }
+.msg.super, .msg.member { background: transparent; padding-left: 8px; }
+.amount { text-shadow: none; }

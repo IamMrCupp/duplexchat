@@ -197,6 +197,30 @@ func (s *Store) SetTwitchEventKinds(kinds []string) []string {
 	return append([]string(nil), clean...)
 }
 
+// Themes are the saved theme choices (config.ThemeChoices): one per page
+// kind, the default left out.
+func (s *Store) Themes() config.Object {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return config.ThemeChoices(s.cfg.Themes)
+}
+
+// SetTheme saves name as kind's theme (DefaultTheme clears it) and returns
+// the choices now saved. The caller checks that kind and name exist.
+func (s *Store) SetTheme(kind, name string) config.Object {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	m := map[string]any{}
+	for _, f := range config.ThemeChoices(s.cfg.Themes) {
+		m[f.Key] = f.Value
+	}
+	m[kind] = name
+	clean := config.ThemeChoices(m)
+	s.cfg.Themes = clean
+	s.save()
+	return append(config.Object(nil), clean...)
+}
+
 // Ignore is who's kept off the pages (config.IgnoreLists).
 func (s *Store) Ignore() config.Ignore {
 	s.mu.Lock()
@@ -402,6 +426,7 @@ func (s *Store) save() {
 		InfoPresets: presets, ReplyTo: s.pins.ToConfig(),
 		TwitchEvents: config.TwitchEventKinds(s.cfg.TwitchEvents),
 		Ignore:       config.IgnoreLists(s.cfg.Ignore),
+		Themes:       config.ThemeChoices(s.cfg.Themes),
 	}
 	if err := saved.Write(s.path); err != nil {
 		s.opts.Warn("Couldn't save config.json: " + err.Error())

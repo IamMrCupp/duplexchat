@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/castwright/duplexchat/internal/config"
 	"github.com/castwright/duplexchat/internal/hub"
 	"github.com/castwright/duplexchat/internal/sources"
 	"github.com/castwright/duplexchat/internal/targets"
@@ -238,6 +239,17 @@ func (a *App) ReconnectSource(id string) bool {
 	a.start(e)
 	a.status()
 	return true
+}
+
+// Themes are the saved theme choices, the default left out (#171).
+func (a *App) Themes() config.Object { return a.Store.Themes() }
+
+// SetTheme saves kind's theme and tells the open pages, which reload their
+// theme without a refresh. The caller checks the theme exists.
+func (a *App) SetTheme(kind, name string) config.Object {
+	saved := a.Store.SetTheme(kind, name)
+	a.Hub.Theme(kind, saved.Theme(kind))
+	return saved
 }
 
 // ClearAll is the panel's clear button.

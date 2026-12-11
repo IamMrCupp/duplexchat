@@ -23,6 +23,7 @@ type Config struct {
 	ReplyTo        any
 	TwitchEvents   any // duplexchat only: see TwitchEventKinds
 	Ignore         any // duplexchat only: see IgnoreLists
+	Themes         any // duplexchat only: see ThemeChoices
 }
 
 // Defaults are multichat's: loopback, port 3131, no sources.
@@ -60,6 +61,7 @@ func Load(path string) Config {
 	c.ReplyTo = raw["replyTo"]
 	c.TwitchEvents = raw["twitchEvents"]
 	c.Ignore = raw["ignore"]
+	c.Themes = raw["themes"]
 	return c
 }
 
@@ -138,6 +140,7 @@ type Saved struct {
 	ReplyTo        Object   // written when non-empty
 	TwitchEvents   []string // written when non-empty; see TwitchEventKinds
 	Ignore         Ignore   // written when either list has someone in it
+	Themes         Object   // written when non-empty; see ThemeChoices
 }
 
 // Object returns the file's contents in multichat's key order, with the
@@ -165,6 +168,9 @@ func (s Saved) Object() Object {
 	}
 	if !s.Ignore.Empty() {
 		o = append(o, Field{"ignore", s.Ignore.Object()})
+	}
+	if len(s.Themes) > 0 {
+		o = append(o, Field{"themes", s.Themes})
 	}
 	return o
 }
@@ -351,4 +357,50 @@ func AppDir(getenv func(string) string, executable func() (string, error)) (stri
 		exe = real
 	}
 	return filepath.Dir(exe), nil
+}
+
+// ThemeKinds are the pages a theme can apply to, in the order config.json
+// lists them.
+var ThemeKinds = []string{"overlay", "dock"}
+
+// DefaultTheme is the built-in look: no theme file at all.
+const DefaultTheme = "default"
+
+// ThemeChoices reads config.json's themes (a duplexchat key, #171):
+// {"overlay": "minimal", "dock": "light"}. A kind that's missing, isn't a
+// string, or names the default is left out, so an empty result means the
+// built-in look everywhere. Whether the theme still exists is the caller's
+// question: a deleted file falls back to the built-in look, it doesn't
+// change the setting.
+func ThemeChoices(v any) Object {
+	var m map[string]any
+	switch x := v.(type) {
+	case map[string]any:
+		m = x
+	case Object:
+		m = map[string]any{}
+		for _, f := range x {
+			m[f.Key] = f.Value
+		}
+	}
+	var out Object
+	for _, kind := range ThemeKinds {
+		name, _ := m[kind].(string)
+		if name = strings.TrimSpace(name); name != "" && name != DefaultTheme {
+			out = append(out, Field{kind, name})
+		}
+	}
+	return out
+}
+
+// Theme is the theme chosen for kind in choices, or DefaultTheme.
+func (o Object) Theme(kind string) string {
+	for _, f := range o {
+		if f.Key == kind {
+			if name, ok := f.Value.(string); ok {
+				return name
+			}
+		}
+	}
+	return DefaultTheme
 }

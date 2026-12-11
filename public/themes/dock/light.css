@@ -1,0 +1,11 @@
+/* duplexchat dock theme: light (#171).
+   For a light desktop or a light OBS theme. Names are darkened so the
+   palette stays readable on white. */
+:root {
+  --bg: #f6f4f0; --card: #ffffff; --field: #ffffff; --line: #d9d3c8;
+  --ink: #1d1a16; --mut: #655d52; --acc: #9a5600; --err: #b3261e; --ok: #2e7d32;
+  --hover: #ece7de; --super: #fff0d2; --time: #857c70;
+  --tw-edge: #9147ff88; --yt-edge: #ff3d3d88;
+  --chip: #efebe4; --chip-glass: #efebe4e6; --chip-on: #fbe4c0; --on-acc: #ffffff;
+}
+.line .name { filter: brightness(0.6) saturate(1.4); }
