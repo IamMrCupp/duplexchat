@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.1](https://github.com/castwright/duplexchat/compare/v1.12.0...v1.12.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **panel:** describe duplexchat as two-way chat in the header ([e679b34](https://github.com/castwright/duplexchat/commit/e679b34ff1a3dd9655b732c3a4da55706a24c399))
+
 ## [1.12.0](https://github.com/castwright/duplexchat/compare/v1.11.3...v1.12.0) (2026-12-10)
 
 
