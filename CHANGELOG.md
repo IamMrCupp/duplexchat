@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.0](https://github.com/castwright/duplexchat/compare/v1.12.1...v1.13.0) (2026-12-11)
+
+
+### Features
+
+* **themes:** theme the overlay and dock from the panel, with built-in presets ([2b944d9](https://github.com/castwright/duplexchat/commit/2b944d95a87ab44703917a2086ed6686ba7a3d77))
+
 ## [1.12.1](https://github.com/castwright/duplexchat/compare/v1.12.0...v1.12.1) (2026-12-11)
 
 
