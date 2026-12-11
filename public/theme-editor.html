@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<title>duplexchat — theme editor</title>
+<style>
+  :root {
+    --bg: #161310; --card: #1e1a15; --field: #131009; --line: #322a1e; --line2: #2a241a;
+    --ink: #f0e8da; --mut: #a5977f; --acc: #ffb454; --acc-soft: #ffb45422; --err: #ff7a66; --ok: #8fd460;
+    --mono: "Cascadia Code", Consolas, "JetBrains Mono", monospace;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font: 15px/1.5 "Segoe UI", system-ui, sans-serif;
+    max-width: 1180px; margin: 0 auto; padding: 26px 20px 50px;
+  }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  header img { width: 34px; height: 34px; }
+  header .name { font-size: 21px; font-weight: 700; }
+  header .sub { color: var(--mut); font-size: 13px; margin-top: 2px; }
+  header a { margin-left: auto; color: var(--acc); font-size: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; }
+  h2 { color: var(--acc); font-size: 12px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; margin: 18px 0 10px; }
+  h2:first-child { margin-top: 0; }
+  button, select, input {
+    background: var(--field); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 10px; padding: 8px 12px; font: inherit; font-size: 14px;
+  }
+  button { background: #262019; cursor: pointer; }
+  button:hover { border-color: var(--acc); }
+  button.primary { background: var(--acc); border-color: var(--acc); color: #241a09; font-weight: 700; }
+  button.on { border-color: var(--acc); color: var(--acc); }
+  button:disabled { opacity: 0.5; cursor: default; }
+  input:focus, select:focus { outline: none; border-color: var(--acc); box-shadow: 0 0 0 3px var(--acc-soft); }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+  .bar label { display: flex; align-items: center; gap: 8px; color: var(--mut); font-size: 13.5px; }
+  .bar .grow { flex: 1; }
+  #name { width: 220px; }
+  #status { font-size: 13px; color: var(--mut); min-height: 20px; margin-top: 10px; }
+  #status.err { color: var(--err); }
+  #status.ok { color: var(--ok); }
+  #status a { color: var(--acc); }
+  .hint { color: var(--mut); font-size: 13px; margin-top: 10px; }
+  .hint code { font-family: var(--mono); font-size: 12px; background: var(--field); border-radius: 5px; padding: 1px 6px; }
+  main { display: grid; grid-template-columns: minmax(330px, 1fr) minmax(380px, 1.1fr); gap: 18px; margin-top: 18px; align-items: start; }
+  @media (max-width: 820px) { main { grid-template-columns: 1fr; } }
+  .field { display: grid; grid-template-columns: 1fr auto 28px; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line2); }
+  .field:first-of-type { border-top: none; }
+  .field > span { font-size: 14px; }
+  .field .ctl { display: flex; align-items: center; gap: 8px; }
+  .field input[type=range] { width: 130px; accent-color: var(--acc); padding: 0; border: none; background: none; }
+  .field input[type=color] { width: 38px; height: 30px; padding: 2px; }
+  .field input[type=text] { width: 170px; padding: 5px 9px; }
+  .field select { padding: 5px 9px; }
+  .field .val { font-family: var(--mono); font-size: 12px; color: var(--mut); min-width: 54px; text-align: right; }
+  .field .reset { padding: 2px 0; width: 28px; border: none; background: none; color: var(--mut); visibility: hidden; }
+  .field.changed .reset { visibility: visible; }
+  .field.changed > span::after { content: " •"; color: var(--acc); }
+  .field .reset:hover { color: var(--acc); }
+  .preview { position: sticky; top: 16px; }
+  #stage {
+    border-radius: 12px; border: 1px solid var(--line2); overflow: hidden; height: 560px;
+    background: #24303a;
+  }
+  #stage.light { background: #e9e4da; }
+  #stage.check { background: repeating-conic-gradient(#3a3a3a 0 25%, #2a2a2a 0 50%) 0 0 / 24px 24px; }
+  #stage.game { background: linear-gradient(160deg, #1e3c2f, #3b2a4f 55%, #7a4a2a); }
+  #frame { width: 100%; height: 100%; border: 0; display: block; pointer-events: none; background: transparent; }
+</style>
+</head>
+<body>
+<header>
+  <img src="/favicon.svg" alt="">
+  <div><div class="name">Theme editor</div><div class="sub">Make a theme for the overlay or the dock, then save it to the themes folder</div></div>
+  <a href="/">Back to the panel</a>
+</header>
+
+<div class="card">
+  <div class="bar">
+    <button id="kOverlay" data-kind="overlay">Overlay</button>
+    <button id="kDock" data-kind="dock">Dock</button>
+    <label>Start from <select id="start"></select></label>
+    <span class="grow"></span>
+    <label>Save as <input id="name" spellcheck="false" autocomplete="off"></label>
+    <button id="save">Save</button>
+    <button id="saveUse" class="primary">Save and use</button>
+  </div>
+  <div id="status"></div>
+  <div class="hint">
+    A theme is a CSS file in <code>themes/overlay</code> or <code>themes/dock</code> next to <code>config.json</code>.
+    The editor writes the variables you change into one marked block in that file. Anything else in it,
+    like rules you wrote by hand, stays as it is. Saving over the theme in use updates open overlays and docks straight away.
+  </div>
+</div>
+
+<main>
+  <div class="card" id="fields"></div>
+  <div class="preview">
+    <div class="card">
+      <div class="bar" style="margin-bottom: 12px">
+        <label>Behind it <select id="backdrop">
+          <option value="">dark scene</option>
+          <option value="game">colourful scene</option>
+          <option value="light">light scene</option>
+          <option value="check">checkerboard</option>
+        </select></label>
+      </div>
+      <div id="stage"><iframe id="frame" title="preview" tabindex="-1"></iframe></div>
+      <div class="hint">Sample chat, not your live chat. Nothing here goes out until you save.</div>
+    </div>
+  </div>
+</main>
+
+<datalist id="fontList"></datalist>
+
+<script src="/font-faces.js"></script>
+<script src="/theme-editor-logic.js"></script>
+<script>
+'use strict';
+const E = window.ThemeEditorLogic;
+const $ = id => document.getElementById(id);
+const frame = $('frame'), fieldsEl = $('fields'), statusEl = $('status');
+const startSel = $('start'), nameEl = $('name');
+const COMMON_FONTS = ['system-ui', 'Segoe UI', 'Inter', 'Arial', 'Helvetica', 'Verdana', 'Tahoma', 'Trebuchet MS',
+  'Georgia', 'Times New Roman', 'Courier New', 'Impact', 'Comic Sans MS', 'serif', 'monospace'];
+
+const qs = new URLSearchParams(location.search);
+let kind = qs.get('kind') === 'dock' ? 'dock' : 'overlay';
+let state = null;          // GET /api/themes
+let opened = null;         // { name, custom }: the theme the draft started from
+let parts = E.split('');   // that file, round the editor's block
+let vars = new Map();      // the block's variables: what gets saved
+let savedText = '';        // the draft as it was last opened or saved
+let reloadTimer = null;
+
+// The preview frame asks for this when it loads (theme-preview.js).
+window.themeDraft = () => E.join(parts, vars);
+const dirty = () => window.themeDraft() !== savedText;
+
+function say(text, cls, link) {
+  statusEl.textContent = text;
+  statusEl.className = cls || '';
+  if (link) { const a = document.createElement('a'); a.href = link; a.target = '_blank'; a.textContent = 'see the file'; statusEl.append(' (', a, ')'); }
+}
+
+// write is the panel's: gated writes carry the session token, fetched once,
+// fetched again once if the server restarted.
+let token = null;
+async function write(path, opts) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (!token) {
+      try { const s = await fetch('/api/dock/session', { cache: 'no-store' }); if (s.ok) token = (await s.json()).token; } catch (e) {}
+    }
+    const r = await fetch(path, { ...opts, headers: { ...(opts.headers || {}), 'x-dock-token': token || '' } });
+    if (r.status !== 403) return r;
+    token = null;
+  }
+  throw new Error('Saving only works in a browser on the machine duplexchat runs on.');
+}
+
+async function loadState() {
+  const r = await fetch('/api/themes', { cache: 'no-store' });
+  if (!r.ok) throw new Error('This duplexchat has no themes (no /api/themes).');
+  state = await r.json();
+}
+
+function themesOf(k) { return (state && state[k] && state[k].themes) || [{ name: 'default', custom: false }]; }
+function presets() { return themesOf(kind).filter(t => !t.custom && t.name !== 'default').map(t => t.name); }
+
+function renderStart() {
+  startSel.textContent = '';
+  for (const t of themesOf(kind)) {
+    const o = document.createElement('option');
+    o.value = t.name;
+    o.textContent = t.name + (t.custom ? ' (yours)' : t.name === 'default' ? ' (built-in look)' : ' (preset)');
+    startSel.appendChild(o);
+  }
+  if (opened) startSel.value = opened.name;
+  $('kOverlay').classList.toggle('on', kind === 'overlay');
+  $('kDock').classList.toggle('on', kind === 'dock');
+  $('backdrop').disabled = kind === 'dock';
+}
+
+// open starts the draft from one of kind's themes.
+async function open(name) {
+  const t = themesOf(kind).find(x => x.name === name) || { name: 'default', custom: false };
+  let text = '';
+  if (t.name !== 'default') {
+    const r = await fetch('/themes/' + kind + '/' + encodeURIComponent(t.name) + '.css', { cache: 'no-store' });
+    if (!r.ok) { say('Couldn\'t read ' + t.name + '.', 'err'); return; }
+    text = await r.text();
+  }
+  opened = t;
+  parts = E.split(text);
+  vars = new Map(parts.vars);
+  savedText = window.themeDraft();
+  nameEl.value = E.nameFor(t.name, t.custom, themesOf(kind).map(x => x.name));
+  renderStart();
+  say(t.custom ? 'Editing your theme ' + t.name + '.' : 'Starting from ' + (t.name === 'default' ? 'the built-in look' : 'the ' + t.name + ' preset') + '. Saving makes a theme of your own.');
+  loadFrame(true);
+}
+
+// loadFrame (re)loads the preview; fresh redraws the controls from it.
+function loadFrame(fresh) {
+  const page = kind === 'overlay' ? '/overlay?preview=1&viewers=1' : '/dock?preview=1';
+  frame.onload = () => { if (fresh) renderFields(); };
+  frame.src = page + '&t=' + Date.now();
+}
+
+function pushDraft(reload) {
+  const doc = frame.contentDocument;
+  const st = doc && doc.getElementById('draft');
+  if (st) st.textContent = window.themeDraft();
+  if (reload) { clearTimeout(reloadTimer); reloadTimer = setTimeout(() => loadFrame(false), 450); }
+}
+
+function pageValue(v) {
+  try { return frame.contentWindow.getComputedStyle(frame.contentDocument.documentElement).getPropertyValue(v); }
+  catch (e) { return ''; }
+}
+
+function el(tag, attrs) { const e = document.createElement(tag); Object.assign(e, attrs || {}); return e; }
+
+// set changes a field's variables in the draft; null takes them out of the block.
+function set(f, pairs, row) {
+  for (const [k, v] of pairs) {
+    if (v === null) vars.delete(k);
+    else if (E.safe(v)) vars.set(k, v);
+  }
+  row.classList.toggle('changed', vars.has(f.v));
+  pushDraft(!!f.reload);
+}
+
+function renderFields() {
+  fieldsEl.textContent = '';
+  let group = '';
+  for (const f of E.FIELDS[kind]) {
+    if (f.group !== group) { group = f.group; fieldsEl.appendChild(el('h2', { textContent: group })); }
+    const row = el('div', { className: 'field' + (vars.has(f.v) ? ' changed' : '') });
+    const ctl = el('div', { className: 'ctl' });
+    const val = el('span', { className: 'val' });
+    const cur = E.fieldValue(f, pageValue);
+    row.append(el('span', { textContent: f.label, title: f.v }), ctl);
+
+    if (f.type === 'color' || f.type === 'bubble') {
+      const c = cur || { hex: '#808080', a: 1 };
+      const pick = el('input', { type: 'color', value: c.hex, title: f.v });
+      const alpha = el('input', { type: 'range', min: 0, max: 100, step: 1, value: Math.round(c.a * 100), title: 'opacity' });
+      const show = () => { val.textContent = alpha.value + '%'; };
+      const apply = () => {
+        show();
+        const a = alpha.value / 100;
+        set(f, f.type === 'bubble' ? E.bubble(pick.value, a) : [[f.v, E.formatColor(pick.value, a)]], row);
+      };
+      pick.oninput = alpha.oninput = apply;
+      show();
+      if (!cur) val.textContent = 'custom';
+      ctl.append(pick, alpha, val);
+    } else if (f.type === 'length') {
+      const n = cur === null ? (f.min + f.max) / 2 : cur;
+      const r = el('input', { type: 'range', min: f.min, max: f.max, step: f.step, value: n, title: f.v });
+      val.textContent = cur === null ? 'custom' : E.formatLength(n, f.unit);
+      r.oninput = () => { val.textContent = E.formatLength(+r.value, f.unit); set(f, [[f.v, E.formatLength(+r.value, f.unit)]], row); };
+      ctl.append(r, val);
+    } else if (f.type === 'weight') {
+      const s = el('select', { title: f.v });
+      for (const w of E.WEIGHTS) s.appendChild(el('option', { value: w, textContent: w }));
+      s.value = cur || '700';
+      s.onchange = () => set(f, [[f.v, s.value]], row);
+      ctl.append(s);
+    } else if (f.type === 'font') {
+      const i = el('input', { type: 'text', value: cur || '', title: f.v, placeholder: 'a font name' });
+      i.setAttribute('list', 'fontList');
+      i.oninput = () => { const v = E.formatFont(i.value); if (v) set(f, [[f.v, v]], row); };
+      ctl.append(i);
+    }
+
+    const reset = el('button', { className: 'reset', textContent: '↺', title: 'back to the value the theme had' });
+    reset.onclick = () => {
+      // the bubble is two variables; everything else is one
+      set(f, (f.type === 'bubble' ? ['--bg', '--bg-opacity'] : [f.v]).map(k => [k, parts.vars.has(k) ? parts.vars.get(k) : null]), row);
+      if (!parts.vars.has(f.v)) row.classList.remove('changed');
+      setTimeout(renderFields, f.reload ? 900 : 50);
+    };
+    row.append(reset);
+    fieldsEl.appendChild(row);
+  }
+}
+
+async function save(use) {
+  const name = nameEl.value.trim();
+  const problem = E.nameProblem(name, presets());
+  if (problem) { say(problem, 'err'); nameEl.focus(); return; }
+  const mine = themesOf(kind).find(t => t.custom && t.name === name);
+  if (mine && !(opened && opened.custom && opened.name === name) &&
+      !confirm('You already have a ' + kind + ' theme called "' + name + '". Replace it?')) return;
+  const text = window.themeDraft();
+  try {
+    const r = await write('/themes/' + kind + '/' + encodeURIComponent(name) + '.css',
+      { method: 'PUT', headers: { 'content-type': 'text/css' }, body: text });
+    if (!r.ok) { say(((await r.json().catch(() => ({}))).error) || ('Saving failed (' + r.status + ').'), 'err'); return; }
+    if (use) {
+      const u = await write('/api/themes', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind, name }) });
+      if (!u.ok) { say('Saved, but couldn\'t switch to it (' + u.status + ').', 'err'); return; }
+    }
+    await loadState();
+    opened = { name, custom: true };
+    parts = E.split(text);
+    vars = new Map(parts.vars);
+    savedText = text;
+    renderStart();
+    const inUse = state[kind] && state[kind].theme === name;
+    say('Saved themes/' + kind + '/' + name + '.css.' + (inUse ? ' It\'s the ' + kind + ' theme in use, so open ' + kind + 's have it now.' : ' Pick it in the panel, or use ?theme=' + name + ' on one address.'),
+      'ok', '/themes/' + kind + '/' + encodeURIComponent(name) + '.css');
+  } catch (e) { say(e.message, 'err'); }
+}
+
+async function switchKind(k) {
+  if (k === kind) return;
+  if (dirty() && !confirm('Leave this ' + kind + ' theme without saving it?')) return;
+  kind = k;
+  opened = null;
+  const t = state[kind];
+  await open(t && !t.missing ? t.theme : 'default');
+}
+
+$('kOverlay').onclick = () => switchKind('overlay');
+$('kDock').onclick = () => switchKind('dock');
+startSel.onchange = () => {
+  if (dirty() && !confirm('Start again from ' + startSel.value + '? Your changes here aren\'t saved.')) { startSel.value = opened.name; return; }
+  open(startSel.value);
+};
+$('save').onclick = () => save(false);
+$('saveUse').onclick = () => save(true);
+nameEl.onkeydown = e => { if (e.key === 'Enter') save(false); };
+$('backdrop').onchange = e => { $('stage').className = e.target.value; };
+window.addEventListener('beforeunload', e => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });
+
+window.FontFaces.register(document).then(files => {
+  const list = $('fontList');
+  for (const f of [...files, ...COMMON_FONTS]) list.appendChild(el('option', { value: f }));
+});
+
+(async () => {
+  try {
+    await loadState();
+    const t = state[kind];
+    const want = qs.get('theme');
+    await open(want && themesOf(kind).some(x => x.name === want) ? want : (t && !t.missing ? t.theme : 'default'));
+  } catch (e) { say(e.message, 'err'); }
+})();
+</script>
+</body>
+</html>

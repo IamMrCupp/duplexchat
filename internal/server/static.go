@@ -16,20 +16,24 @@ import (
 // routes is the source's static route table (multichat server.js at 29a9d2c).
 // Paths match exactly: no trailing-slash variants, no direct file names.
 var routes = map[string]string{
-	"/":                   "panel.html",
-	"/dock":               "dock.html",
-	"/setup":              "setup.html",
-	"/info":               "info.html",
-	"/overlay":            "overlay.html",
-	"/overlay.css":        "overlay.css",
-	"/info-logic.js":      "info-logic.js",
-	"/dock-logic.js":      "dock-logic.js",
-	"/viewer-bar.js":      "viewer-bar.js",
-	"/overlay-options.js": "overlay-options.js",
-	"/event-lines.js":     "event-lines.js", // not in multichat: event classes and ?events=
-	"/setup-logic.js":     "setup-logic.js", // not in multichat: /setup's permission wording
-	"/theme-link.js":      "theme-link.js",  // not in multichat: themes (#171)
-	"/favicon.svg":        "favicon.svg",
+	"/":                      "panel.html",
+	"/dock":                  "dock.html",
+	"/setup":                 "setup.html",
+	"/info":                  "info.html",
+	"/overlay":               "overlay.html",
+	"/overlay.css":           "overlay.css",
+	"/info-logic.js":         "info-logic.js",
+	"/dock-logic.js":         "dock-logic.js",
+	"/viewer-bar.js":         "viewer-bar.js",
+	"/overlay-options.js":    "overlay-options.js",
+	"/event-lines.js":        "event-lines.js",        // not in multichat: event classes and ?events=
+	"/setup-logic.js":        "setup-logic.js",        // not in multichat: /setup's permission wording
+	"/theme-link.js":         "theme-link.js",         // not in multichat: themes (#171)
+	"/theme-editor":          "theme-editor.html",     // not in multichat: the theme editor (#172)
+	"/theme-editor-logic.js": "theme-editor-logic.js", // not in multichat: the theme editor (#172)
+	"/theme-preview.js":      "theme-preview.js",      // not in multichat: the editor's preview (#172)
+	"/font-faces.js":         "font-faces.js",         // not in multichat: the fonts folder as @font-face
+	"/favicon.svg":           "favicon.svg",
 }
 
 // mimeTypes matches the source's MIME table. The font types are for the

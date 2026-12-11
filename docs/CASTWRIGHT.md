@@ -24,7 +24,8 @@ release; an old one is dropped only in a later release.
   the reply dock as a desk dock (`plugin://duplexchat/dock`). `/info` isn't
   offered — under Castwright the engine owns the title, category and tags.
   Their addresses are fixed, so `?theme=` doesn't apply: pick the overlay's
-  and dock's themes in duplexchat's panel, and both switch live.
+  and dock's themes in duplexchat's panel, and both switch live. Themes made in
+  the theme editor show up there too.
 - Offers the dock's controls as actions, for the desk's chat panel, the
   tablet page and Stream Deck keys (below).
 - Answers `GET /healthz`, which the engine checks every 10 s.

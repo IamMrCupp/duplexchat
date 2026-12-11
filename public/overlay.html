@@ -14,6 +14,8 @@
 <script src="/viewer-bar.js"></script>
 <script src="/event-lines.js"></script>
 <script src="/theme-link.js"></script>
+<script src="/theme-preview.js"></script>
+<script src="/font-faces.js"></script>
 <script>
 'use strict';
 const q = new URLSearchParams(location.search);
@@ -31,6 +33,10 @@ const TL = window.ThemeLink;
 const THEME_PIN = TL.pinned(q);
 const themeLink = document.getElementById('theme');
 if (THEME_PIN !== null) TL.apply(themeLink, 'overlay', THEME_PIN);
+// ?preview=1 in the theme editor's frame: sample chat and the editor's draft theme (theme-preview.js)
+const TP = window.ThemePreview;
+const PREVIEW = TP.active(q, window);
+if (PREVIEW) TP.attach(document, themeLink, window);
 
 // ?size=22 — font size in px; ?font=Name — a font (installed, or a file from the fonts folder:
 // every *.ttf/otf/woff/woff2 there is registered as an @font-face,
@@ -42,16 +48,7 @@ const BG_OPACITY = window.OverlayOptions.bubbleOpacity(q);
 if (BG_OPACITY !== null) rootStyle.setProperty('--bg-opacity', String(BG_OPACITY));
 const FONT = (q.get('font') || '').trim();
 if (FONT) rootStyle.setProperty('--font', JSON.stringify(FONT.replace(/["\\]/g, '')) + ', "Segoe UI", system-ui, sans-serif');
-fetch('/api/fonts').then(r => r.json()).then(files => {
-  const css = files.map(f =>
-    `@font-face{font-family:${JSON.stringify(f.replace(/\.[^.]+$/, ''))};src:url(${JSON.stringify('/fonts/' + encodeURIComponent(f))});font-display:swap;}`
-  ).join('\n');
-  if (css) {
-    const st = document.createElement('style');
-    st.textContent = css;
-    document.head.appendChild(st);
-  }
-}).catch(() => {});
+window.FontFaces.register(document);
 
 if (DIR_TOP) document.body.classList.add('dir-top');
 
@@ -365,6 +362,12 @@ function renderViewers(viewers) {
   }
 }
 
+if (PREVIEW) {
+  renderViewers(TP.VIEWERS);
+  for (const m of TP.lines()) place(m, true);
+  let i = 0;
+  setInterval(() => enqueue(TP.line(i++)), 2500);   // keep it moving, so the animations show
+} else {
 const es = new EventSource('/events');
 es.onmessage = e => {
   let d;
@@ -385,6 +388,7 @@ es.onmessage = e => {
     case 'theme': if (TL.reloads('overlay', THEME_PIN, d)) TL.apply(themeLink, 'overlay', null, Date.now()); break;
   }
 };
+}
 </script>
 </body>
 </html>

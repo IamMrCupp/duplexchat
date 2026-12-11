@@ -81,3 +81,48 @@ func TestReadUserFileWinsOverPreset(t *testing.T) {
 		}
 	}
 }
+
+func TestSave(t *testing.T) {
+	dir := userDir(t, map[string]string{"overlay/minimal.css": "mine", "overlay/Brand.css": "brand"})
+	c := Catalog{Builtin: presets, Dir: dir}
+	for _, tc := range []struct {
+		kind, name string
+		want       error
+	}{
+		{"overlay", "Neon", nil},
+		{"overlay", "Neon", nil},    // again: replaces it
+		{"overlay", "minimal", nil}, // the user's own copy of a preset
+		{"overlay", "Brand", nil},
+		{"overlay", "brand", ErrTaken}, // the same file on macOS and Windows
+		{"overlay", "high-contrast", ErrPreset},
+		{"dock", "light", ErrPreset},
+		{"overlay", "default", ErrName},
+		{"overlay", "Default", ErrName},
+		{"overlay", "../x", ErrName},
+		{"overlay", "a/b", ErrName},
+		{"panel", "x", ErrName},
+	} {
+		if err := c.Save(tc.kind, tc.name, []byte("/* "+tc.name+" */")); err != tc.want {
+			t.Errorf("Save(%q, %q) = %v, want %v", tc.kind, tc.name, err, tc.want)
+		}
+	}
+	if b, ok := c.Read("overlay", "Neon"); !ok || string(b) != "/* Neon */" {
+		t.Errorf("Neon = %q, %v", b, ok)
+	}
+	if b, _ := c.Read("overlay", "minimal"); string(b) != "/* minimal */" {
+		t.Errorf("minimal = %q", b)
+	}
+	if err := c.Save("dock", "Fresh", []byte("x")); err != nil {
+		t.Errorf("a kind with no folder yet: %v", err)
+	}
+	if err := c.Save("overlay", "Big", make([]byte, MaxSize+1)); err != ErrTooBig {
+		t.Errorf("too big = %v", err)
+	}
+	if err := (Catalog{}).Save("overlay", "x", nil); err != ErrNoFolder {
+		t.Errorf("no folder = %v", err)
+	}
+	left, _ := filepath.Glob(filepath.Join(dir, "*", ".save-*"))
+	if len(left) != 0 {
+		t.Errorf("temp files left: %v", left)
+	}
+}
